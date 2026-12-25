@@ -178,7 +178,7 @@ class TAAS_Loan_Manual {
 			<h2 id="menu">The menu, item by item</h2>
 			<table class="widefat striped">
 				<tbody>
-					<tr><th scope="row"><?php $a( $objects ); ?></th><td>Every item in the program, with its <strong>Availability</strong> dropdown. Hover over an item to edit it.</td></tr>
+					<tr><th scope="row"><?php $a( $objects ); ?></th><td>Every item in the program, with its <strong>Package Number</strong> and <strong>Availability</strong> dropdown. Hover over an item to edit it.</td></tr>
 					<tr><th scope="row"><?php $a( $lendings ); ?></th><td>Every request and loan: who has what, pickup and return dates, status and admin notes. Requests are at the top. Hover over an item name to <em>Edit</em> or <em>Delete</em> a loan. <strong>Bulk actions:</strong> Delete, Mark as returned, Mark as damaged needs repair.</td></tr>
 					<tr><th scope="row"><?php $a( $checkout ); ?></th><td>Check an item out to a member and send the emails.</td></tr>
 					<tr><th scope="row"><?php $a( $add ); ?></th><td>Add a new item to the program.</td></tr>
@@ -196,6 +196,7 @@ class TAAS_Loan_Manual {
 				<li><strong>Title:</strong> the item's name, for example "Apertura AD10 Dobsonian".</li>
 				<li><strong>Description:</strong> the full details members see on the item's page. The first 30 words are shown in lists.</li>
 				<li><strong>Featured image:</strong> the item's picture (in the right-hand column).</li>
+				<li><strong>Package Number:</strong> the item's number (right-hand column), shown on <?php $a( $objects ); ?> and the item's page. Items imported from Vik Rent Items already have their Vik Rent Items ID; type a number for new items.</li>
 				<li><strong>Categories:</strong> tick the group it belongs in (right-hand column).</li>
 				<li>Click <strong>Publish</strong> (or <strong>Update</strong>).</li>
 			</ol>
@@ -208,7 +209,7 @@ class TAAS_Loan_Manual {
 			<ul>
 				<li>The equipment list is on the page that has the <code>[taas_loan_items]</code> shortcode. It shows category cards; clicking one lists its items with a picture, a short description and the In / Out / Requested / Being repaired label.</li>
 				<li>Shortcode options: <code>view="list"</code> (one list, no cards), <code>view="grid"</code> (picture cards grouped by category), <code>category="telescopes,eyepieces"</code> (only those categories, in that order), <code>status="no"</code> (hide the labels).</li>
-				<li>Each item page shows the picture, the description and a <strong>Request this item</strong> button for logged-in members when the item is available. Visitors who aren't logged in get <strong>Log in to request</strong> and <strong>Join TAAS</strong> buttons instead.</li>
+				<li>Each item page shows the picture, the Package Number, the description and a <strong>Request this item</strong> button for logged-in members when the item is available. Visitors who aren't logged in get <strong>Log in to request</strong> and <strong>Join TAAS</strong> buttons instead.</li>
 				<li><strong>Reviews:</strong> only members who borrowed an item can leave a written review and star rating on its page. You can turn reviews off in <?php $a( $settings ); ?> (<em>Hide the comment form</em>).</li>
 			</ul>
 

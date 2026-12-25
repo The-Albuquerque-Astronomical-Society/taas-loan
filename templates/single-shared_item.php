@@ -23,6 +23,7 @@ $taas_user_id  = get_current_user_id();
 $taas_loan     = TAAS_Loan_Shortcodes::loan( $taas_post->ID );
 $taas_status   = $taas_loan['status'];
 $taas_is_mine  = $taas_user_id && $taas_loan['user_id'] === $taas_user_id;
+$taas_package  = TAAS_Loan_Package::get( $taas_post->ID );
 $taas_category = TAAS_Loan_Shortcodes::primary_category( $taas_post->ID );
 $taas_back_url = TAAS_Loan_Shortcodes::loan_page_url( $taas_category ? $taas_category->slug : '' );
 $taas_reviews  = ! scwp_get_option( 'hide_comments' );
@@ -68,6 +69,15 @@ $taas_reviews  = ! scwp_get_option( 'hide_comments' );
 				<?php endif; ?>
 
 				<h1 class="taas-loan-detail-title"><?php echo esc_html( get_the_title( $taas_post ) ); ?></h1>
+
+				<?php if ( '' !== $taas_package ) : ?>
+					<p class="taas-loan-detail-package">
+						<?php
+						/* translators: %s: package number. */
+						echo esc_html( sprintf( __( 'Package Number: %s', 'sharing-club' ), $taas_package ) );
+						?>
+					</p>
+				<?php endif; ?>
 
 				<p class="taas-loan-detail-status"><?php echo TAAS_Loan_Shortcodes::status_badge( $taas_status ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built with esc_html/esc_attr. ?></p>
 

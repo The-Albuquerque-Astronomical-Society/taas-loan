@@ -450,6 +450,11 @@ article .entry-header.entry-header{
     font-size: 1.8em;
     line-height: 1.25;
 }
+.taas-loan .taas-loan-detail-package {
+    margin: 0 0 0.8em;
+    padding: 0;
+    color: var(--taas-loan-muted);
+}
 .taas-loan-detail-status {
     margin: 0 0 1em;
     padding: 0;

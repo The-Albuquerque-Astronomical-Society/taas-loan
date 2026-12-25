@@ -4,6 +4,8 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+- Every object has a **Package Number**, shown on **All objects** and on its item page. Objects imported from Vik Rent Items use their Vik Rent Items ID, including those already imported. It can be changed, or added to other objects, on the edit screen.
+
 ## [2.0.0] - 2026-11-18
 
 First release as the TAAS Loan Program, forked from Sharing Club 1.3.1 by netdelight.
