@@ -349,6 +349,9 @@ require_once plugin_dir_path( __FILE__ ) . 'admin-options.php';
 // IMPORT FROM VIK RENT ITEMS
 require_once plugin_dir_path( __FILE__ ) . 'vri-import.php';
 
+// PACKAGE NUMBERS
+require_once plugin_dir_path( __FILE__ ) . 'package-number.php';
+
 // SHORTCODES
 require_once plugin_dir_path( __FILE__ ) . 'shortcodes.php';
 

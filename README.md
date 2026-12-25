@@ -58,6 +58,7 @@ It's based on the [Sharing Club](https://wordpress.org/plugins/sharing-club/) pl
    - **Title:** the item name (e.g. "8-inch Dobsonian")
    - **Description:** what's included, how to set it up, any care tips
    - **Featured image:** a photo of the item
+   - **Package Number:** the item's number, shown on **All objects** and its item page. Imported items already have their Vik Rent Items ID
    - **Excerpt:** a private note for volunteers (e.g. inventory number). Members don't see it.
 3. Members can then browse the equipment at `https://your-site.com/shared_item/`, or on any page where you add the shortcode below.
 
@@ -104,6 +105,7 @@ For each item it copies the **name, description, categories, main picture and ex
 - Vik Rent Items itself isn't changed, so you can keep it running until you're ready to switch.
 - It's safe to run again: items that were already imported are skipped, and any that are missing their picture get it.
 - If it stops part way (for example the connection drops), click **Import** again to carry on.
+- Each item's **Package Number** is its Vik Rent Items ID. Units of the same item share it.
 - Items hidden in Vik Rent Items come in as **drafts**.
 - An item with more than one unit (e.g. 2 identical Solar Binoculars) comes in as separate entries, "Solar Binoculars #1" and "#2", so each one can be lent out on its own. They share the same pictures.
 
