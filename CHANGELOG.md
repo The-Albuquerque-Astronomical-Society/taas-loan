@@ -4,6 +4,8 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-27
+
 - Three categories are added automatically: **Telescopes**, **Premium Eyepieces** and **Accessories**. Ones that already exist are kept as they are, and ones you rename or delete later don't come back.
 - **Wait lists:** when every unit of a package is on loan or requested, members can join its wait list from the item page, see their place in line, and leave it. **Lendings** has a **Wait List** column and a **Wait Lists** section with everyone waiting for each package, in order. Checking a package out to a member takes them off its list.
 - **Wait list holds:** when a package comes back, it's held for the first member in line, who gets an email. The website shows it as **On hold**, and other members can only join the wait list.
