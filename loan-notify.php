@@ -1,6 +1,6 @@
 <?php
 /**
- * Email the Loan Manager when a member requests an item.
+ * Email the Telescope Loan Program Manager when a member requests an item.
  *
  * The member's phone numbers come from Participants Database, matched on the
  * email address of their WordPress account.
@@ -72,7 +72,23 @@ class TAAS_Loan_Notify {
 	}
 
 	/**
-	 * Where the Loan Manager handles requests.
+	 * How emails refer to the person running the program: "Name (Telescope Loan
+	 * Program Manager)", or just the title if no name is set.
+	 *
+	 * @param bool $start Whether it starts a sentence.
+	 * @return string Plain text.
+	 */
+	public static function manager_label( $start = false ) {
+		$name = trim( (string) scwp_get_option( 'manager_name' ) );
+		if ( '' !== $name ) {
+			/* translators: %s: the manager's name. */
+			return sprintf( __( '%s (Telescope Loan Program Manager)', 'sharing-club' ), $name );
+		}
+		return $start ? __( 'The Telescope Loan Program Manager', 'sharing-club' ) : __( 'the Telescope Loan Program Manager', 'sharing-club' );
+	}
+
+	/**
+	 * Where the Telescope Loan Program Manager handles requests.
 	 *
 	 * @return string
 	 */
@@ -110,11 +126,11 @@ class TAAS_Loan_Notify {
 	}
 
 	/**
-	 * Tell the member their request arrived and the Loan Director will be in touch.
+	 * Tell the member their request arrived and the Telescope Loan Program Manager will be in touch.
 	 *
 	 * @param WP_Post  $post Item.
 	 * @param WP_User  $user Member.
-	 * @param string[] $to   Recipients (the member, or the Loan Manager for a test).
+	 * @param string[] $to   Recipients (the member, or the Telescope Loan Program Manager for a test).
 	 * @param bool     $test Mark the subject as a test.
 	 * @return bool
 	 */
@@ -129,7 +145,7 @@ class TAAS_Loan_Notify {
 			$subject = sprintf( __( '[Test] %s', 'sharing-club' ), $subject );
 		}
 
-		// Replying reaches the Loan Director.
+		// Replying reaches the Telescope Loan Program Manager.
 		$reply = implode( ', ', self::manager_emails() );
 		return self::deliver( $to, $subject, self::confirmation_html( $post, $member ), self::confirmation_text( $post, $member ), $reply );
 	}
@@ -170,6 +186,48 @@ class TAAS_Loan_Notify {
 			'team'   => $team,
 			'member' => $sent_member,
 		);
+	}
+
+	/**
+	 * Tell a member on a wait list that the package is being held for them.
+	 *
+	 * @param WP_Post $post Available unit.
+	 * @param WP_User $user Member.
+	 * @return bool Whether the email was handed off.
+	 */
+	public static function send_available( $post, $user ) {
+		if ( ! $post || ! $user || ! is_email( $user->user_email ) ) {
+			return false;
+		}
+		$item  = wp_specialchars_decode( get_the_title( $post ), ENT_QUOTES );
+		$first = strtok( self::member_contact( $user )['name'], ' ' );
+		/* translators: %s: member's first name. */
+		$hello = sprintf( __( 'Hi %s,', 'sharing-club' ), $first );
+		/* translators: %s: package name. */
+		$news = __( 'Good news! %s is available, and you\'re next on the wait list, so we\'re holding it for you.', 'sharing-club' );
+		$next = __( 'To borrow it, open its page and click "Request this item". If you no longer want it, leave the wait list on the same page and we\'ll offer it to the next member.', 'sharing-club' );
+		/* translators: %s: loan manager's name and title. */
+		$help = sprintf( __( 'Questions? Reply to this email to reach %s. Clear skies!', 'sharing-club' ), self::manager_label() );
+
+		ob_start();
+		?>
+	<tr><td style="padding:28px 28px 8px;">
+		<h1 style="margin:0 0 8px;font-size:22px;color:#111827;"><?php esc_html_e( 'It\'s your turn', 'sharing-club' ); ?></h1>
+		<p style="margin:0 0 12px;color:#374151;font-size:15px;line-height:1.5;"><?php echo esc_html( $hello ); ?></p>
+		<p style="margin:0 0 12px;color:#374151;font-size:15px;line-height:1.5;"><?php echo wp_kses_post( sprintf( $news, '<strong>' . esc_html( $item ) . '</strong>' ) ); ?></p>
+		<p style="margin:0;color:#374151;font-size:15px;line-height:1.5;"><?php echo esc_html( $next ); ?></p>
+	</td></tr>
+	<tr><td align="center" style="padding:24px 28px;">
+		<?php echo self::button_html( get_permalink( $post ), __( 'View the package', 'sharing-club' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?>
+	</td></tr>
+	<tr><td style="padding:16px 28px 24px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:13px;line-height:1.5;"><?php echo esc_html( $help ); ?></td></tr>
+		<?php
+		$html = self::email_shell( (string) ob_get_clean() );
+		$text = implode( "\n\n", array( $hello, sprintf( $news, $item ), $next, get_permalink( $post ), $help ) ) . "\n";
+
+		/* translators: %s: package name. */
+		$subject = sprintf( __( 'It\'s your turn: %s is available', 'sharing-club' ), $item );
+		return self::deliver( array( $user->user_email ), $subject, $html, $text, implode( ', ', self::manager_emails() ) );
 	}
 
 	/**
@@ -242,7 +300,10 @@ class TAAS_Loan_Notify {
 		<?php echo self::item_card_html( $post, $details ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?>
 	</td></tr>
 	<tr><td style="padding:20px 28px 0;color:#374151;font-size:15px;line-height:1.5;">
-		<?php esc_html_e( 'Need more time, or have a question about the equipment? Just reply to this email to reach the Loan Director.', 'sharing-club' ); ?>
+		<?php
+		/* translators: %s: loan manager's name and title. */
+		echo esc_html( sprintf( __( 'Need more time, or have a question about the equipment? Just reply to this email to reach %s.', 'sharing-club' ), self::manager_label() ) );
+		?>
 	</td></tr>
 	<tr><td align="center" style="padding:24px 28px;">
 		<?php echo self::button_html( get_permalink( $post ), __( 'View the item', 'sharing-club' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?>
@@ -291,7 +352,8 @@ class TAAS_Loan_Notify {
 			$lines[] = '';
 			$lines[] = __( 'Open the Loan Portal', 'sharing-club' ) . ': ' . self::portal_url();
 		} else {
-			$lines[] = __( 'Need more time, or have a question about the equipment? Just reply to this email to reach the Loan Director.', 'sharing-club' );
+			/* translators: %s: loan manager's name and title. */
+			$lines[] = sprintf( __( 'Need more time, or have a question about the equipment? Just reply to this email to reach %s.', 'sharing-club' ), self::manager_label() );
 			$lines[] = '';
 			$lines[] = __( 'Enjoy, and clear skies!', 'sharing-club' );
 		}
@@ -746,8 +808,8 @@ class TAAS_Loan_Notify {
 		</p>
 		<p style="margin:0;color:#374151;font-size:15px;line-height:1.5;">
 			<?php
-			/* translators: %s: item name. */
-			echo wp_kses_post( sprintf( __( 'Thank you for your request to borrow %s. The Loan Director will be in touch soon to arrange pickup.', 'sharing-club' ), '<strong>' . esc_html( get_the_title( $post ) ) . '</strong>' ) );
+			/* translators: 1: item name, 2: loan manager's name and title. */
+			echo wp_kses_post( sprintf( __( 'Thank you for your request to borrow %1$s. %2$s will be in touch soon to arrange pickup.', 'sharing-club' ), '<strong>' . esc_html( get_the_title( $post ) ) . '</strong>', esc_html( self::manager_label( true ) ) ) );
 			?>
 		</p>
 	</td></tr>
@@ -757,7 +819,12 @@ class TAAS_Loan_Notify {
 	<tr><td style="padding:20px 28px 0;">
 		<div style="color:#5b6270;font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;"><?php esc_html_e( 'What happens next', 'sharing-club' ); ?></div>
 		<ol style="margin:0;padding-left:20px;color:#374151;font-size:15px;line-height:1.6;">
-			<li><?php esc_html_e( 'The Loan Director will contact you by email or phone.', 'sharing-club' ); ?></li>
+			<li>
+				<?php
+				/* translators: %s: loan manager's name and title. */
+				echo esc_html( sprintf( __( '%s will contact you by email or phone.', 'sharing-club' ), self::manager_label( true ) ) );
+				?>
+			</li>
 			<li><?php esc_html_e( 'Together you\'ll set a time to pick up the equipment.', 'sharing-club' ); ?></li>
 		</ol>
 	</td></tr>
@@ -765,7 +832,10 @@ class TAAS_Loan_Notify {
 		<a href="<?php echo esc_url( get_permalink( $post ) ); ?>" style="display:inline-block;background:#1d4ed8;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:12px 26px;border-radius:6px;"><?php esc_html_e( 'View the item', 'sharing-club' ); ?></a>
 	</td></tr>
 	<tr><td style="padding:16px 28px 24px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:13px;line-height:1.5;">
-		<?php esc_html_e( 'Questions? Reply to this email to reach the Loan Director. Clear skies!', 'sharing-club' ); ?>
+		<?php
+		/* translators: %s: loan manager's name and title. */
+		echo esc_html( sprintf( __( 'Questions? Reply to this email to reach %s. Clear skies!', 'sharing-club' ), self::manager_label() ) );
+		?>
 	</td></tr>
 		<?php
 		return self::email_shell( (string) ob_get_clean() );
@@ -784,16 +854,18 @@ class TAAS_Loan_Notify {
 			/* translators: %s: member's first name. */
 			sprintf( __( 'Hi %s,', 'sharing-club' ), strtok( $member['name'], ' ' ) ),
 			'',
-			/* translators: %s: item name. */
-			sprintf( __( 'Thank you for your request to borrow %s. The Loan Director will be in touch soon to arrange pickup.', 'sharing-club' ), $item ),
+			/* translators: 1: item name, 2: loan manager's name and title. */
+			sprintf( __( 'Thank you for your request to borrow %1$s. %2$s will be in touch soon to arrange pickup.', 'sharing-club' ), $item, self::manager_label( true ) ),
 			'',
 			__( 'What happens next', 'sharing-club' ) . ':',
-			'1. ' . __( 'The Loan Director will contact you by email or phone.', 'sharing-club' ),
+			/* translators: %s: loan manager's name and title. */
+			'1. ' . sprintf( __( '%s will contact you by email or phone.', 'sharing-club' ), self::manager_label( true ) ),
 			'2. ' . __( 'Together you\'ll set a time to pick up the equipment.', 'sharing-club' ),
 			'',
 			__( 'Item', 'sharing-club' ) . ': ' . get_permalink( $post ),
 			'',
-			__( 'Questions? Reply to this email to reach the Loan Director. Clear skies!', 'sharing-club' ),
+			/* translators: %s: loan manager's name and title. */
+			sprintf( __( 'Questions? Reply to this email to reach %s. Clear skies!', 'sharing-club' ), self::manager_label() ),
 		);
 		return implode( "\n", $lines ) . "\n";
 	}
@@ -814,14 +886,21 @@ class TAAS_Loan_Notify {
 	}
 
 	/**
-	 * Settings rows for the Loan Manager email and phone fields.
+	 * Settings rows for the manager's name, Telescope Loan Program Manager email and phone fields.
 	 */
 	public static function render_settings_rows() {
 		$fields = self::pdb_fields();
 		$guess  = self::phone_fields();
 		?>
 		<tr>
-			<th scope="row"><label for="scwp-manager-email"><?php esc_html_e( 'Loan Manager email', 'sharing-club' ); ?></label></th>
+			<th scope="row"><label for="scwp-manager-name"><?php esc_html_e( 'Telescope Loan Program Manager name', 'sharing-club' ); ?></label></th>
+			<td>
+				<input type="text" id="scwp-manager-name" class="regular-text" name="scwp_options[manager_name]" value="<?php echo esc_attr( scwp_get_option( 'manager_name' ) ); ?>">
+				<p class="description"><?php esc_html_e( 'Shown with the title in emails to members. Leave empty to show only the title.', 'sharing-club' ); ?></p>
+			</td>
+		</tr>
+		<tr>
+			<th scope="row"><label for="scwp-manager-email"><?php esc_html_e( 'Telescope Loan Program Manager email', 'sharing-club' ); ?></label></th>
 			<td>
 				<input type="text" id="scwp-manager-email" class="regular-text" name="scwp_options[manager_email]" value="<?php echo esc_attr( scwp_get_option( 'manager_email' ) ); ?>" placeholder="<?php echo esc_attr( get_option( 'admin_email' ) ); ?>">
 				<p class="description"><?php esc_html_e( 'Who gets an email when a member requests an item. Separate several addresses with commas. Leave empty to use the site admin email.', 'sharing-club' ); ?></p>
@@ -830,7 +909,7 @@ class TAAS_Loan_Notify {
 		<tr>
 			<th scope="row"><?php esc_html_e( 'Confirm requests to members', 'sharing-club' ); ?></th>
 			<td>
-				<label><input type="checkbox" name="scwp_options[member_email]" value="on" <?php checked( self::confirm_members() ); ?>> <?php esc_html_e( 'Email members that their request arrived and the Loan Director will be in touch', 'sharing-club' ); ?></label>
+				<label><input type="checkbox" name="scwp_options[member_email]" value="on" <?php checked( self::confirm_members() ); ?>> <?php esc_html_e( 'Email members that their request arrived and the Telescope Loan Program Manager will be in touch', 'sharing-club' ); ?></label>
 			</td>
 		</tr>
 		<tr>
@@ -880,7 +959,7 @@ class TAAS_Loan_Notify {
 			<th scope="row"><?php esc_html_e( 'Test the request email', 'sharing-club' ); ?></th>
 			<td>
 				<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=' . self::TEST_ACTION ), self::TEST_ACTION ) ); ?>"><?php esc_html_e( 'Send test email', 'sharing-club' ); ?></a>
-				<p class="description"><?php esc_html_e( 'Sends a sample request, using your own account as the member, to the Loan Manager email, plus a sample of the member\'s confirmation if that\'s turned on. Save your changes first.', 'sharing-club' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Sends a sample request, using your own account as the member, to the Telescope Loan Program Manager email, plus a sample of the member\'s confirmation if that\'s turned on. Save your changes first.', 'sharing-club' ); ?></p>
 			</td>
 		</tr>
 		<tr>
@@ -897,12 +976,17 @@ class TAAS_Loan_Notify {
 	}
 
 	/**
-	 * Clean the email and phone field settings.
+	 * Clean the name, email and phone field settings.
 	 *
 	 * @param array $options Submitted settings.
 	 * @return array
 	 */
 	public static function sanitize( array $options ) {
+		$options['manager_name'] = sanitize_text_field( $options['manager_name'] ?? '' );
+		if ( '' === $options['manager_name'] ) {
+			unset( $options['manager_name'] );
+		}
+
 		$emails = array();
 		foreach ( explode( ',', (string) ( $options['manager_email'] ?? '' ) ) as $email ) {
 			$email = sanitize_email( trim( $email ) );
@@ -939,7 +1023,7 @@ class TAAS_Loan_Notify {
 	}
 
 	/**
-	 * Send a sample request email to the Loan Manager.
+	 * Send a sample request email to the Telescope Loan Program Manager.
 	 */
 	public static function handle_test_email() {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -980,7 +1064,7 @@ class TAAS_Loan_Notify {
 		}
 		$sent = self::send( $items[0], $user, self::manager_emails(), true );
 		if ( $sent && self::confirm_members() ) {
-			// A sample of what the member gets, also to the Loan Manager.
+			// A sample of what the member gets, also to the Telescope Loan Program Manager.
 			self::send_confirmation( $items[0], $user, self::manager_emails(), true );
 		}
 		return $sent ? 'sent' : 'failed';
@@ -1029,7 +1113,7 @@ class TAAS_Loan_Notify {
 		}
 		set_transient( 'taas_loan_test_link_sent', 1, MINUTE_IN_SECONDS );
 
-		// Show the Loan Manager as the member, or the first site admin.
+		// Show the Telescope Loan Program Manager as the member, or the first site admin.
 		$user = get_user_by( 'email', self::manager_emails()[0] );
 		if ( ! $user ) {
 			$admins = get_users(

@@ -46,5 +46,7 @@ if(!class_exists('Lending_Table')){
             <!-- Now we can render the completed list table -->
             <?php $testListTable->display() ?>
         </form>
+
+        <?php TAAS_Loan_Waitlist::render_admin(); ?>
         
     </div>

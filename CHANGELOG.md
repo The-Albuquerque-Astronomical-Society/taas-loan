@@ -4,6 +4,18 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-27
+
+- Three categories are added automatically: **Telescopes**, **Premium Eyepieces** and **Accessories**. Ones that already exist are kept as they are, and ones you rename or delete later don't come back.
+- **Wait lists:** when every unit of a package is on loan or requested, members can join its wait list from the item page, see their place in line, and leave it. **Lendings** has a **Wait List** column and a **Wait Lists** section with everyone waiting for each package, in order. Checking a package out to a member takes them off its list.
+- **Wait list holds:** when a package comes back, it's held for the first member in line, who gets an email. The website shows it as **On hold**, and other members can only join the wait list.
+- "Object" is now "Package" in the menus, lists and manual.
+- Every column on **All packages** can be sorted by clicking its heading, including Package Number, Availability, Categories and Excerpt. Packages with nothing in the column go last.
+- **All packages** starts sorted by **Package Number**, smallest first.
+- "Loan Director" and "Loan Manager" are now "Telescope Loan Program Manager" everywhere.
+- New **Telescope Loan Program Manager name** setting. Emails to members show the name with the title.
+- Removed the **Author** column from **All packages**.
+
 ## [2.1.0] - 2026-12-25
 
 - Every object has a **Package Number**, shown on **All objects** and on its item page. Objects imported from Vik Rent Items use their Vik Rent Items ID, including those already imported. It can be changed, or added to other objects, on the edit screen.

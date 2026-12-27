@@ -55,7 +55,7 @@ msgid "User"
 msgstr "Utilisateur"
 
 #: admin-lending-form-display.php:142 admin-lending-table.php:41
-msgid "Object"
+msgid "Package"
 msgstr "Objet"
 
 #: admin-lending-form-display.php:150 admin-lending-table.php:43
@@ -146,39 +146,39 @@ msgid "Please enter a valid date."
 msgstr "Veuillez entrer une date valide"
 
 #: sharing-club.php:65 sharing-club.php:68
-msgid "Objects"
+msgid "Packages"
 msgstr "Objets"
 
 #: sharing-club.php:69
-msgid "All objects"
+msgid "All packages"
 msgstr "Tous les objets"
 
 #: sharing-club.php:70 sharing-club.php:78
-msgid "Add object"
+msgid "Add package"
 msgstr "Ajouter un objet"
 
 #: sharing-club.php:71
-msgid "Edit object"
+msgid "Edit package"
 msgstr "Editer un objet"
 
 #: sharing-club.php:72
-msgid "New object"
+msgid "New package"
 msgstr "Nouvel objet"
 
 #: sharing-club.php:73
-msgid "View object"
+msgid "View package"
 msgstr "Voir l'objet"
 
 #: sharing-club.php:74
-msgid "Search object"
+msgid "Search package"
 msgstr "Chercher un objet"
 
 #: sharing-club.php:75
-msgid "Object not found"
+msgid "Package not found"
 msgstr "Objet non trouvé"
 
 #: sharing-club.php:76
-msgid "Trashed object not found"
+msgid "Trashed package not found"
 msgstr "Objet supprimé non trouvé"
 
 #: sharing-club.php:175 sharing-club.php:176
@@ -212,7 +212,7 @@ msgstr "Vous avez emprunté cet objet."
 
 #: templates/single-shared_item.php:53 templates/Walker_Category_Posts.php:55
 #, php-format
-msgid "This object is currently borrowed by %s."
+msgid "This package is currently borrowed by %s."
 msgstr "Cet objet est actuellement en prêt chez %s."
 
 #: templates/single-shared_item.php:60

@@ -165,6 +165,9 @@ class TAAS_Loan_Reset {
 			}
 		}
 
+		// Add the starting categories again on the next page load.
+		delete_option( 'taas_loan_default_categories' );
+
 		return $done;
 	}
 
@@ -191,7 +194,7 @@ class TAAS_Loan_Reset {
 			);
 			?>
 		</p>
-		<p><?php esc_html_e( 'Your settings are kept. Vik Rent Items is not changed. This cannot be undone, so back up the site first.', 'sharing-club' ); ?></p>
+		<p><?php esc_html_e( 'Your settings are kept, and the three starting categories are added again. Vik Rent Items is not changed. This cannot be undone, so back up the site first.', 'sharing-club' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::ACTION ); ?>" />
 			<?php wp_nonce_field( self::ACTION ); ?>

@@ -1,6 +1,6 @@
 <?php
 /**
- * "Check out" page: the Loan Director checks an item out to a member, and
+ * "Check out" page: the Telescope Loan Program Manager checks an item out to a member, and
  * the loan team and the member get an email with the return date.
  *
  * @package TAAS_Loan_Program
@@ -114,7 +114,7 @@ class TAAS_Loan_Checkout {
 	/**
 	 * Record a checkout and, if asked, email the member and the loan team.
 	 *
-	 * Used by the Check out page and the Availability dropdown on All objects.
+	 * Used by the Check out page and the Availability dropdown on All packages.
 	 *
 	 * @param int    $item_id Item.
 	 * @param int    $user_id Member.

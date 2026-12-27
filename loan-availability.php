@@ -1,6 +1,6 @@
 <?php
 /**
- * "Availability" dropdown on TAAS Loan Program > All objects, with the same
+ * "Availability" dropdown on TAAS Loan Program > All packages, with the same
  * choices as the Lendings page: Checked Out, Returned, Damaged needs repair.
  *
  * Changing it updates the item's latest lending. "Checked Out" opens a small
@@ -209,7 +209,7 @@ class TAAS_Loan_Availability {
 				'comment_content'      => '',
 				'comment_date'         => $today->format( 'Y-m-d 00:00:00' ),
 				'comment_date_gmt'     => $today->format( 'Y-m-d 23:59:59' ),
-				'comment_agent'        => __( 'Marked damaged on All objects', 'sharing-club' ),
+				'comment_agent'        => __( 'Marked damaged on All packages', 'sharing-club' ),
 			)
 		);
 		if ( ! $saved ) {

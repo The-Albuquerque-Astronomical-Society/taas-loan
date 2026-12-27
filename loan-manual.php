@@ -56,8 +56,8 @@ class TAAS_Loan_Manual {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		$objects   = self::link( 'edit.php?post_type=shared_item', 'All objects' );
-		$add       = self::link( 'post-new.php?post_type=shared_item', 'Add object' );
+		$objects   = self::link( 'edit.php?post_type=shared_item', 'All packages' );
+		$add       = self::link( 'post-new.php?post_type=shared_item', 'Add package' );
 		$cats      = self::link( 'edit-tags.php?taxonomy=shared_item_category&post_type=shared_item', 'Categories' );
 		$lendings  = self::link( 'edit.php?post_type=shared_item&page=display_lending_table', 'Lendings' );
 		$checkout  = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Checkout::PAGE, 'Check out' );
@@ -96,6 +96,7 @@ class TAAS_Loan_Manual {
 				<li><a href="#request">When a request comes in</a></li>
 				<li><a href="#checkout">Checking an item out</a></li>
 				<li><a href="#return">When an item comes back</a></li>
+				<li><a href="#waitlist">Wait lists</a></li>
 				<li><a href="#damaged">Damaged items</a></li>
 				<li><a href="#extend">Changing dates and late items</a></li>
 				<li><a href="#menu">The menu, item by item</a></li>
@@ -109,7 +110,7 @@ class TAAS_Loan_Manual {
 			<h2 id="how">How a loan works</h2>
 			<ol>
 				<li><strong>A member asks.</strong> A logged-in member opens an item on the website and clicks <em>Request this item</em>.</li>
-				<li><strong>You get an email.</strong> The Loan Manager gets an email with the member's name, email and phone numbers. The member gets an email saying their request arrived.</li>
+				<li><strong>You get an email.</strong> The Telescope Loan Program Manager gets an email with the member's name, email and phone numbers. The member gets an email saying their request arrived.</li>
 				<li><strong>You arrange pickup.</strong> Reply to the email or call the member to set a time.</li>
 				<li><strong>You check it out.</strong> When the member picks it up, set it to <em>Checked Out</em> (see <a href="#checkout">Checking an item out</a>). The return date is set <?php echo esc_html( $days ); ?> days after pickup, and the member and the loan team each get an email with the return date.</li>
 				<li><strong>The member brings it back.</strong> Set it to <em>Returned</em>, or <em>Damaged needs repair</em> if something is wrong. A returned item is available to borrow again right away.</li>
@@ -140,7 +141,7 @@ class TAAS_Loan_Manual {
 
 			<h2 id="checkout">Checking an item out</h2>
 			<p>There are two ways. Both record the loan on <?php $a( $lendings ); ?> and can email the member and the loan team.</p>
-			<h3>From All objects (quickest)</h3>
+			<h3>From All packages (quickest)</h3>
 			<ol>
 				<li>Go to <?php $a( $objects ); ?> and find the item.</li>
 				<li>In the <strong>Availability</strong> dropdown, pick <em>Checked Out</em>. A small box opens.</li>
@@ -159,7 +160,16 @@ class TAAS_Loan_Manual {
 				<li>On <?php $a( $objects ); ?>, set its <strong>Availability</strong> to <em>Returned</em>. It saves straight away.</li>
 				<li>On <?php $a( $lendings ); ?>, tick the loan, pick <em>Mark as returned</em> from <strong>Bulk actions</strong>, and click <strong>Apply</strong>. This is handy for several items at once.</li>
 			</ul>
-			<p>No email is sent when an item is returned.</p>
+			<p>If members are waiting for it, the first in line gets an email (see <a href="#waitlist">Wait lists</a>). Otherwise no email is sent.</p>
+
+			<h2 id="waitlist">Wait lists</h2>
+			<ul>
+				<li>When a package is on loan or requested, its page offers members <strong>Join the wait list</strong>. They can see their place in line and leave at any time. If another unit with the same Package Number is available, the page points them to it instead.</li>
+				<li>Everyone waiting for each package is listed in order under <strong>Wait Lists</strong>, at the bottom of <?php $a( $lendings ); ?>, with their email and phone numbers. The <strong>Wait List</strong> column shows how many are waiting.</li>
+				<li>When you mark the package <em>Returned</em>, it's held for the first member in line and they get an email. The website shows <em>On hold</em>, and only they can request it. Requesting it, or having it checked out, takes them off the list.</li>
+				<li>If they don't answer or no longer want it, click <strong>Remove</strong> next to their name. The next member in line then gets the email. There is no time limit on a hold.</li>
+			</ul>
+			<p class="taas-tip">You can still check a held package out to anyone. Look at the wait list first.</p>
 
 			<h2 id="damaged">Damaged items</h2>
 			<ol>
@@ -202,7 +212,7 @@ class TAAS_Loan_Manual {
 			</ol>
 			<p><strong>Several of the same item?</strong> Add one entry per unit, named "Name #1", "Name #2" and so on, so each can be lent separately.</p>
 			<p><strong>Removing an item:</strong> on <?php $a( $objects ); ?>, hover over it and click <em>Trash</em>. It disappears from the website.</p>
-			<p><strong>Categories:</strong> on <?php $a( $cats ); ?> you can add, rename or describe a category. The website shows a picture for each category: the one brought over by Import, or else the picture of its first item.</p>
+			<p><strong>Categories:</strong> the program starts with Telescopes, Premium Eyepieces and Accessories. On <?php $a( $cats ); ?> you can add, rename or describe a category. The website shows a picture for each category: the one brought over by Import, or else the picture of its first item.</p>
 			<p><strong>Import:</strong> <?php $a( $import ); ?> copies names, descriptions, categories and pictures from Vik Rent Items. Running it again is safe: it skips items it already brought over and fills in missing pictures.</p>
 
 			<h2 id="website">What members see on the website</h2>
@@ -217,12 +227,13 @@ class TAAS_Loan_Manual {
 			<table class="widefat striped">
 				<thead><tr><th>When</th><th>Who gets it</th><th>What it says</th></tr></thead>
 				<tbody>
-					<tr><td>A member requests an item</td><td>The Loan Manager email(s)</td><td>Who asked, for which item, and their email, mobile and home phone. Has an <em>Open the Loan Portal</em> button and a <em>Check it out to them</em> button. Replying goes to the member.</td></tr>
-					<tr><td>A member requests an item</td><td>The member</td><td>Their request arrived and the Loan Director will be in touch to arrange pickup. (Can be turned off in settings.)</td></tr>
+					<tr><td>A member requests an item</td><td>The Telescope Loan Program Manager email(s)</td><td>Who asked, for which item, and their email, mobile and home phone. Has an <em>Open the Loan Portal</em> button and a <em>Check it out to them</em> button. Replying goes to the member.</td></tr>
+					<tr><td>A member requests an item</td><td>The member</td><td>Their request arrived and the Telescope Loan Program Manager will be in touch to arrange pickup. (Can be turned off in settings.)</td></tr>
 					<tr><td>An item is checked out (with the email box ticked)</td><td>The member and the loan team</td><td>The item, the pickup date and the return date.</td></tr>
+					<tr><td>A package with a wait list becomes available</td><td>The first member in line</td><td>It's their turn, the package is held for them, and how to request it or leave the list. Replying reaches the loan team.</td></tr>
 				</tbody>
 			</table>
-			<p>No emails are sent for returns, damage, or edits on the Lendings page.</p>
+			<p>No other emails are sent for returns, damage, or edits on the Lendings page.</p>
 
 			<h2 id="settings">Settings</h2>
 			<p>Found at <?php $a( $settings ); ?>.</p>
@@ -230,12 +241,13 @@ class TAAS_Loan_Manual {
 				<li><strong>Make TAAS Loan Program public:</strong> lets visitors browse the equipment list without logging in. Item pages are always visible.</li>
 				<li><strong>Hide the comment form:</strong> turns off reviews and ratings.</li>
 				<li><strong>Join page</strong> and <strong>Login page:</strong> where the Join TAAS and Log in buttons go.</li>
-				<li><strong>Loan Manager email:</strong> who gets request emails and checkout emails. Separate several addresses with commas.</li>
+				<li><strong>Telescope Loan Program Manager name:</strong> shown with the title in emails to members. Leave it empty to show only the title.</li>
+				<li><strong>Telescope Loan Program Manager email:</strong> who gets request emails and checkout emails. Separate several addresses with commas.</li>
 				<li><strong>Confirm requests to members:</strong> send members the "we got your request" email.</li>
 				<li><strong>Send emails from:</strong> the address emails come from. Use an address at this site's domain so emails aren't marked as spam.</li>
 				<li><strong>Phone fields:</strong> which Participants Database fields hold members' phone numbers. Members are matched by their WordPress account email.</li>
 				<li><strong>Send test email</strong> and <strong>Private test link:</strong> check that emails arrive (see <a href="#trouble">Troubleshooting</a>).</li>
-				<li><strong>Delete all data</strong> (bottom of the page): removes every item, category and loan to start over.</li>
+				<li><strong>Delete all data</strong> (bottom of the page): removes every item, category and loan to start over with the three starting categories.</li>
 			</ul>
 			<p class="taas-warn"><strong>Delete all data cannot be undone.</strong> Back up the site first.</p>
 
@@ -243,7 +255,7 @@ class TAAS_Loan_Manual {
 			<h3>Request emails aren't arriving</h3>
 			<ol>
 				<li>Check your spam folder.</li>
-				<li>In <?php $a( $settings ); ?>, check the <strong>Loan Manager email</strong> and click <strong>Send test email</strong>.</li>
+				<li>In <?php $a( $settings ); ?>, check the <strong>Telescope Loan Program Manager email</strong> and click <strong>Send test email</strong>.</li>
 				<li>Still nothing? Open the <strong>Private test link</strong> and run the <strong>email check</strong>. It sends four versions, from very basic to the real email, and shows which ones got through. Pass that to the site admin.</li>
 			</ol>
 			<h3>The email has no phone numbers</h3>

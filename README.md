@@ -10,7 +10,7 @@ TAAS lends telescopes, large binoculars, premium eyepieces and accessories to it
 
 - **Anyone** visiting the site can browse all the equipment and see whether each item is in or out.
 - **Members** log in to check out an item.
-- The **Loan Program Manager (LPM)** handles requests, pickups and returns.
+- The **Telescope Loan Program Manager (LPM)** handles requests, pickups and returns.
 
 ### Loan rules
 
@@ -50,15 +50,15 @@ It's based on the [Sharing Club](https://wordpress.org/plugins/sharing-club/) pl
 
 ## Setting up the equipment list
 
-1. Go to **TAAS Loan Program > Categories** and create the categories, for example:
+1. The plugin adds three categories for you. Change them, or add more, at **TAAS Loan Program > Categories**:
    - Telescopes
    - Premium Eyepieces
    - Accessories
-2. Go to **TAAS Loan Program > Add object** for each piece of equipment:
+2. Go to **TAAS Loan Program > Add package** for each piece of equipment:
    - **Title:** the item name (e.g. "8-inch Dobsonian")
    - **Description:** what's included, how to set it up, any care tips
    - **Featured image:** a photo of the item
-   - **Package Number:** the item's number, shown on **All objects** and its item page. Imported items already have their Vik Rent Items ID
+   - **Package Number:** the item's number, shown on **All packages** and its item page. Imported items already have their Vik Rent Items ID
    - **Excerpt:** a private note for volunteers (e.g. inventory number). Members don't see it.
 3. Members can then browse the equipment at `https://your-site.com/shared_item/`, or on any page where you add the shortcode below.
 
@@ -126,24 +126,27 @@ Found under **Settings > TAAS Loan Program**:
 | Hide rating and comment form | Turns off member reviews | Your choice |
 | Join page | Where the **Join TAAS** button goes | Leave empty: it finds the `/join-taas/` page |
 | Login page | Where the **Log in to request** button goes | Leave empty: it finds the `/login/` page |
-| Loan Manager email | Who gets the email when a member requests an item. Separate several with commas | The Loan Program Manager's address. Empty uses the site admin email |
+| Telescope Loan Program Manager name | Shown with the title in emails to members, like "Name (Telescope Loan Program Manager)" | The manager's name. Empty shows only the title |
+| Telescope Loan Program Manager email | Who gets the email when a member requests an item. Separate several with commas | The Telescope Loan Program Manager's address. Empty uses the site admin email |
 | Mobile / Home phone field | Which [Participants Database](https://xnau.com/work/wordpress-plugins/participants-database/) fields go in the request email | Leave on **Automatic** if it shows the right fields |
-| Confirm requests to members | Emails the member that their request arrived and the Loan Director will be in touch. Replying reaches the Loan Director | **On** |
+| Confirm requests to members | Emails the member that their request arrived and the Telescope Loan Program Manager will be in touch. Replying reaches the Telescope Loan Program Manager | **On** |
 | Send emails from | The address request emails come from (shown as "TAAS Loan Program") | Leave empty for `noreply@` this site's domain |
-| Send test email | Sends a sample request (with you as the member) to the Loan Manager email | Try it after saving |
+| Send test email | Sends a sample request (with you as the member) to the Telescope Loan Program Manager email | Try it after saving |
 | Private test link | A link that sends a test email without logging in. Anyone with it can send one (at most once a minute), so keep it private. **Make a new link** turns off the old one | Bookmark it |
 
 ### Starting over
 
-At the bottom of **Settings > TAAS Loan Program**, **Delete all data** permanently removes every item, loan record and category, plus (if ticked) the pictures attached to items. Type `DELETE` to confirm. Your settings, other pages and posts, and Vik Rent Items are not touched. Back up the site first: this can't be undone.
+At the bottom of **Settings > TAAS Loan Program**, **Delete all data** permanently removes every item, loan record and category, plus (if ticked) the pictures attached to items. Type `DELETE` to confirm. The three starting categories are then added again. Your settings, other pages and posts, and Vik Rent Items are not touched. Back up the site first: this can't be undone.
 
 On the command line: `wp taas-loan reset` (add `--keep-pictures` to keep the pictures).
 
 ## Handling loans
 
-1. A logged-in member clicks the request button on an item. The Loan Manager gets an email with the item, the member's name, email, mobile and home phone, and an **Open the Loan Portal** button, and the item shows as **requested**. Phone numbers come from the member's Participants Database record with the same email as their WordPress account. Replying to the email goes straight to the member. The member also gets a confirmation email saying the Loan Director will be in touch.
-2. When the member picks it up, set the item's **Availability** to **Checked Out** on **All objects** and fill in the small box, or use **TAAS Loan Program > Check out** (or the **Check it out to them** button in the request email). The return date is set 30 days after pickup. The loan team (the Loan Manager email) and the member each get an email with the return date. Members who didn't request online can be checked out the same way.
-3. When it comes back, set it to **Returned** (on All objects, or **Mark as returned** on Lendings). If something's wrong, use **Damaged needs repair** instead: the website shows **Being repaired** and nobody can borrow it until it's marked Returned. Add a note on the loan (e.g. "missing lens cap") from Lendings > Edit.
+1. A logged-in member clicks the request button on an item. The Telescope Loan Program Manager gets an email with the item, the member's name, email, mobile and home phone, and an **Open the Loan Portal** button, and the item shows as **requested**. Phone numbers come from the member's Participants Database record with the same email as their WordPress account. Replying to the email goes straight to the member. The member also gets a confirmation email saying the Telescope Loan Program Manager will be in touch.
+2. When the member picks it up, set the item's **Availability** to **Checked Out** on **All packages** and fill in the small box, or use **TAAS Loan Program > Check out** (or the **Check it out to them** button in the request email). The return date is set 30 days after pickup. The loan team (the Telescope Loan Program Manager email) and the member each get an email with the return date. Members who didn't request online can be checked out the same way.
+3. When it comes back, set it to **Returned** (on All packages, or **Mark as returned** on Lendings). If something's wrong, use **Damaged needs repair** instead: the website shows **Being repaired** and nobody can borrow it until it's marked Returned. Add a note on the loan (e.g. "missing lens cap") from Lendings > Edit.
+
+**Wait lists:** if every unit of a package is on loan or requested, its item page offers members a place on the wait list. Units with the same Package Number share one list. The bottom of the Lendings page shows each package's list in order, with contact details, and a **Check out** link when a unit is free. When a unit comes back, it's held for the first member in line, who gets an email. The website shows **On hold**, and only they can request it. If they leave the list or you **Remove** them, the next member gets the email. Requesting it or having it checked out takes a member off the list.
 
 The full step-by-step guide is in the admin at **TAAS Loan Program > Manual**.
 
@@ -151,14 +154,14 @@ The full step-by-step guide is in the admin at **TAAS Loan Program > Manual**.
 
 ## Planned features
 
-Requested by the Loan Program Manager. More details are coming.
+Requested by the Telescope Loan Program Manager. More details are coming.
 
 - [x] **In/Out status:** show a clear "In" or "Out" on every item, in the list and on the item page.
 - [ ] **30-day reminders:** email the LPM when a loan reaches 30 days, so they can decide whether to ask for it back. (Not an "overdue" notice: there are no late returns.)
 - [ ] **No fixed return date:** let the LPM leave the return date empty, so an item stays **Out** until it's actually returned.
 - [ ] **Show the loan rules on the site:** so members see them before they request an item.
 - [x] **LPM email setting:** send request emails to the LPM, not the site's admin email. (Reminder emails will use it too.)
-- [ ] **Waiting list:** let members request an item that's out, and show the LPM who's waiting, in order.
+- [x] **Waiting list:** let members request an item that's out, and show the LPM who's waiting, in order.
 - [x] **Join link:** point "register" links to the [TAAS membership page](https://taas.org/join-taas/) instead of WordPress sign-up.
 - [x] **Privacy:** don't show the borrower's username to the public.
 
@@ -188,6 +191,8 @@ Equipment items are a WordPress custom post type (`shared_item`) with their own 
 | Review | `comment_content` |
 | Volunteer notes | `comment_agent` |
 | Rating | `comment_karma` |
+
+Wait list entries are also rows in `wp_comments`, with the type and status `taas_waitlist`. The lowest `comment_ID` is first in line.
 
 To add more fields to items or loans, use [Advanced Custom Fields](https://wordpress.org/plugins/advanced-custom-fields/).
 
