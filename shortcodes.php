@@ -57,7 +57,7 @@ class TAAS_Loan_Shortcodes {
 	const STATE_META = 'taas_loan_status';
 
 	/**
-	 * Lending statuses the Loan Director can pick.
+	 * Lending statuses the Telescope Loan Program Manager can pick.
 	 *
 	 * @return array<string,string> Key => label.
 	 */
@@ -78,6 +78,7 @@ class TAAS_Loan_Shortcodes {
 	public static function set_state( $lending_id, $state ) {
 		if ( isset( self::states()[ $state ] ) ) {
 			update_comment_meta( (int) $lending_id, self::STATE_META, $state );
+			TAAS_Loan_Waitlist::loan_changed( (int) $lending_id, $state );
 		}
 	}
 
@@ -144,12 +145,12 @@ class TAAS_Loan_Shortcodes {
 	}
 
 	/**
-	 * Latest loan status for every item.
+	 * Status shown on the website for every item.
 	 *
-	 * @return array<int,string> Post ID => 'in', 'out', 'requested' or 'repair'.
+	 * @return array<int,string> Post ID => 'in', 'out', 'requested', 'repair' or 'held'.
 	 */
 	public static function statuses() {
-		return wp_list_pluck( self::loans(), 'status' );
+		return array_fill_keys( TAAS_Loan_Waitlist::held_units(), 'held' ) + wp_list_pluck( self::loans(), 'status' );
 	}
 
 	/**
@@ -190,6 +191,8 @@ class TAAS_Loan_Shortcodes {
 				return __( 'Requested', 'sharing-club' );
 			case 'repair':
 				return __( 'Being repaired', 'sharing-club' );
+			case 'held':
+				return __( 'On hold', 'sharing-club' );
 			default:
 				return __( 'In', 'sharing-club' );
 		}

@@ -1,9 +1,9 @@
 <?php
 /**
- * Package Number for each object.
+ * Package Numbers.
  *
- * Objects imported from Vik Rent Items use their Vik Rent Items ID. A number
- * typed on the edit screen replaces it, and gives one to objects added by hand.
+ * Packages imported from Vik Rent Items use their Vik Rent Items ID. A number
+ * typed on the edit screen replaces it, and gives one to packages added by hand.
  *
  * @package TAAS_Loan_Program
  */
@@ -35,9 +35,9 @@ class TAAS_Loan_Package {
 	}
 
 	/**
-	 * An object's package number.
+	 * The number of a package.
 	 *
-	 * @param int $post_id Object ID.
+	 * @param int $post_id Post ID.
 	 * @return string Number, or '' if it has none.
 	 */
 	public static function get( $post_id ) {
@@ -55,7 +55,7 @@ class TAAS_Loan_Package {
 	/**
 	 * Print the box.
 	 *
-	 * @param WP_Post $post Object.
+	 * @param WP_Post $post Package.
 	 */
 	public static function render_box( $post ) {
 		wp_nonce_field( self::FIELD, self::FIELD . '_nonce' );
@@ -75,7 +75,7 @@ class TAAS_Loan_Package {
 	/**
 	 * Save the box.
 	 *
-	 * @param int $post_id Object ID.
+	 * @param int $post_id Post ID.
 	 */
 	public static function save( $post_id ) {
 		if (
@@ -96,7 +96,7 @@ class TAAS_Loan_Package {
 	}
 
 	/**
-	 * Add the All objects column after the title.
+	 * Add the All packages column after the title.
 	 *
 	 * @param array $columns Columns.
 	 * @return array
@@ -113,10 +113,10 @@ class TAAS_Loan_Package {
 	}
 
 	/**
-	 * Print the All objects column.
+	 * Print the All packages column.
 	 *
 	 * @param string $column  Column key.
-	 * @param int    $post_id Object ID.
+	 * @param int    $post_id Post ID.
 	 */
 	public static function render_column( $column, $post_id ) {
 		if ( self::FIELD === $column ) {

@@ -1,6 +1,6 @@
 <?php
 /**
- * Lendings > Edit: the Loan Director sets the pickup date, the return date
+ * Lendings > Edit: the Telescope Loan Program Manager sets the pickup date, the return date
  * and the status (Checked Out, Returned, Damaged needs repair).
  *
  * @package TAAS_Loan_Program
@@ -152,7 +152,7 @@ function scwp_meta_box_handler( $item ) {
         <td><?php scwp_generate_select( 'user_id', 'users', intval( $item['user_id'] ), 'user_nicename' ); ?></td>
     </tr>
     <tr class="form-field">
-        <th scope="row"><label for="comment_post_ID"><?php esc_html_e( 'Object', 'sharing-club' ); ?></label></th>
+        <th scope="row"><label for="comment_post_ID"><?php esc_html_e( 'Package', 'sharing-club' ); ?></label></th>
         <td><?php scwp_generate_select( 'comment_post_ID', 'posts', intval( $item['comment_post_ID'] ), 'post_title', 'post_type = \'shared_item\'' ); ?></td>
     </tr>
     <tr>

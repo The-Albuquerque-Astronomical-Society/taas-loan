@@ -6,6 +6,11 @@ if(!class_exists('WP_List_Table')){
 }
 
 class Lending_Table extends WP_List_Table {
+    /** Post ID => members waiting for its package. */
+    private $waiting = array();
+    /** Post ID => its latest loan. */
+    private $latest = array();
+
     function __construct(){
         global $status, $page;
                 
@@ -36,14 +41,25 @@ class Lending_Table extends WP_List_Table {
         }
     }
     
+    // Shown on each package's latest loan only, not on its past ones.
+    function column_waitlist($item){
+        $id = (int) $item->item_id;
+        if (empty($this->waiting[$id]) || !isset($this->latest[$id]) || $this->latest[$id]['id'] !== (int) $item->ID) {
+            return '—';
+        }
+        /* translators: %d: number of members waiting. */
+        return '<a href="#taas-wait-lists">' . esc_html(sprintf(__('%d waiting', 'sharing-club'), $this->waiting[$id])) . '</a>';
+    }
+
     function get_columns(){
         $columns = array(
             'cb'        => '<input type="checkbox" />', //Render a checkbox instead of text
-            'name'     => __('Object', 'sharing-club'),
+            'name'     => __('Package', 'sharing-club'),
             'user_nicename' => __('User', 'sharing-club'),
             'fr_date_start' => __('Lending date', 'sharing-club'),
             'fr_date_end' => __('Return date', 'sharing-club'),
             'availability' => __('Availability', 'sharing-club'),
+            'waitlist' => __('Wait List', 'sharing-club'),
             'note' => __('Admin notes', 'sharing-club'),
         );
         return $columns;
@@ -96,8 +112,13 @@ class Lending_Table extends WP_List_Table {
         $ids = implode(',', $ids);
         if ('delete' === $this->current_action()) {
             if (!empty($ids)) {
+                $item_ids = $wpdb->get_col("SELECT DISTINCT comment_post_ID FROM $table_name WHERE comment_ID IN($ids) AND comment_type = 'lending'");
                 $wpdb->query("DELETE FROM $table_name WHERE comment_ID IN($ids)");
                 $wpdb->query("DELETE FROM {$wpdb->commentmeta} WHERE comment_id IN($ids)");
+                // Deleting a loan or request can free the package for the next member waiting.
+                foreach ($item_ids as $item_id) {
+                    TAAS_Loan_Waitlist::notify_next((int) $item_id);
+                }
             }
         }else if (in_array($this->current_action(), array('return', 'damaged'), true)) {
             $state = 'return' === $this->current_action() ? 'returned' : 'damaged';
@@ -136,7 +157,7 @@ class Lending_Table extends WP_List_Table {
         $order   = (!empty($_REQUEST['order']) && 'asc' === strtolower($_REQUEST['order'])) ? 'ASC' : 'DESC';
         $sort    = isset($columns_sql[$orderby]) ? $columns_sql[$orderby] : 'lending.comment_date_gmt';
 
-        $query = $wpdb->prepare("SELECT lending.comment_ID AS ID, users.user_nicename, objects.post_title AS name, lending.comment_agent AS note, lending.comment_date, lending.comment_date_gmt,
+        $query = $wpdb->prepare("SELECT lending.comment_ID AS ID, lending.comment_post_ID AS item_id, users.user_nicename, objects.post_title AS name, lending.comment_agent AS note, lending.comment_date, lending.comment_date_gmt,
         DATE_FORMAT(lending.comment_date, '%%d/%%m/%%Y') AS fr_date_start, DATE_FORMAT(lending.comment_date_gmt, '%%d/%%m/%%Y') AS fr_date_end, meta.meta_value AS state
         FROM ".$wpdb->comments." AS lending
         LEFT JOIN ".$wpdb->posts." AS objects ON (objects.ID = lending.comment_post_ID)
@@ -171,6 +192,8 @@ class Lending_Table extends WP_List_Table {
         $data = array_slice($data,(($current_page-1)*$per_page),$per_page);
 
         $this->items = $data;
+        $this->waiting = TAAS_Loan_Waitlist::counts();
+        $this->latest = TAAS_Loan_Shortcodes::loans();
         
         $this->set_pagination_args( array(
             'total_items' => $total_items,                  //WE have to calculate the total number of items

@@ -127,23 +127,43 @@ function scwp_sort_menu( $custom ) {
 }
 add_filter( 'custom_menu_order', 'scwp_sort_menu', PHP_INT_MAX );
 
+/**
+ * Add the starting categories, once.
+ *
+ * Runs after an update too, not only on activation. The option remembers it was
+ * done, so a category that is later renamed or deleted doesn't come back. "Delete
+ * all data" clears the option to start over.
+ */
+function scwp_add_default_categories() {
+    // add_option() is false if another page load got here first.
+    if ( get_option( 'taas_loan_default_categories' ) || ! add_option( 'taas_loan_default_categories', 1 ) ) {
+        return;
+    }
+    // The website shows categories in the order they were added.
+    foreach ( array( 'Telescopes', 'Premium Eyepieces', 'Accessories' ) as $name ) {
+        if ( ! term_exists( $name, 'shared_item_category' ) ) {
+            wp_insert_term( $name, 'shared_item_category' );
+        }
+    }
+}
+
 function scwp_init() {
     //if ( current_user_can( 'manage_options' ) ) {
         $object = array(
-            'label' => __('Objects', 'sharing-club'),
+            'label' => __('Packages', 'sharing-club'),
             'labels' => array(
               'name' => __('TAAS Loan Program', 'sharing-club'),
-              'singular_name' => __('Objects', 'sharing-club'),
-              'all_items' => __('All objects', 'sharing-club'),
-              'add_new_item' => __('Add object', 'sharing-club'),
-              'edit_item' => __('Edit object', 'sharing-club'),
-              'new_item' => __('New object', 'sharing-club'),
-              'view_item' => __('View object', 'sharing-club'),
-              'search_items' => __('Search object', 'sharing-club'),
-              'not_found' => __('Object not found', 'sharing-club'),
-              'not_found_in_trash'=> __('Trashed object not found', 'sharing-club'),
+              'singular_name' => __('Package', 'sharing-club'),
+              'all_items' => __('All packages', 'sharing-club'),
+              'add_new_item' => __('Add package', 'sharing-club'),
+              'edit_item' => __('Edit package', 'sharing-club'),
+              'new_item' => __('New package', 'sharing-club'),
+              'view_item' => __('View package', 'sharing-club'),
+              'search_items' => __('Search package', 'sharing-club'),
+              'not_found' => __('Package not found', 'sharing-club'),
+              'not_found_in_trash'=> __('Trashed package not found', 'sharing-club'),
               // this is the menu label :
-              'add_new' => __('Add object', 'sharing-club'),
+              'add_new' => __('Add package', 'sharing-club'),
               ),
             'menu_icon' => scwp_menu_icon(),
             'public' => true,
@@ -209,6 +229,7 @@ function scwp_init() {
         );
 
         register_taxonomy_for_object_type( 'shared_item_category', 'shared_item' );
+        scwp_add_default_categories();
 
         // Rebuild page addresses only right after activation, not on every page load.
         if ( get_option( 'scwp_flush_rewrite_rules' ) ) {
@@ -249,10 +270,9 @@ function scwp_add_menu_item(){
 }
 add_action('admin_menu', 'scwp_add_menu_item');
 
-// add an author column
+// add an excerpt column
 function shared_item_columns($columns) {
 	$new_columns = array(
-		'author' => __('Author'),
         'note' => __('Excerpt'),
 	);
     return array_merge($columns, $new_columns);
@@ -269,8 +289,8 @@ add_action( 'manage_posts_custom_column' , 'display_shared_item_columns', 10, 2 
 // exclude custom comments from regular comments
 add_filter( 'comments_clauses', 'scwp_exclude_comments', 10, 1);
 function scwp_exclude_comments( $clauses ) {
-    // Hide all those comments which aren't of type system_message
-    $clauses['where'] .= ' AND comment_type != "lending"';   
+    // Hide loans and wait list entries
+    $clauses['where'] .= ' AND comment_type NOT IN ("lending", "taas_waitlist")';   
     return $clauses;
 }
 
@@ -312,10 +332,10 @@ function scwp_process_data(){
         global $post, $wpdb;
         if(isset($_POST['comment_ID']) || isset($_POST['iwantit'])){
             if( $post->post_type == 'shared_item' && is_user_logged_in() ){
-                $scwp_loan = TAAS_Loan_Shortcodes::loan( get_the_ID() );
-                if(isset($_REQUEST['iwantit']) && isset( $_POST['booking_nonce'] ) && wp_verify_nonce( $_POST['booking_nonce'], 'booking' ) && 'in' === $scwp_loan['status']){
+                if(isset($_REQUEST['iwantit']) && isset( $_POST['booking_nonce'] ) && wp_verify_nonce( $_POST['booking_nonce'], 'booking' ) && TAAS_Loan_Waitlist::can_request( get_the_ID(), get_current_user_id() )){
                     $wpdb->insert( $wpdb->comments, array('user_id'=>get_current_user_id(), 'comment_post_ID'=>get_the_ID(), 'comment_type'=>'lending'));
-                    // Tell the Loan Manager, with the member's contact details.
+                    TAAS_Loan_Waitlist::loan_changed( (int) $wpdb->insert_id, 'requested' );
+                    // Tell the Telescope Loan Program Manager, with the member's contact details.
                     TAAS_Loan_Notify::send_request( get_the_ID(), get_current_user_id() );
                     header('Location: '.$_SERVER['REQUEST_URI']);
                 }
@@ -360,8 +380,14 @@ require_once plugin_dir_path( __FILE__ ) . 'loan-notify.php';
 // CHECK OUT AN ITEM
 require_once plugin_dir_path( __FILE__ ) . 'loan-checkout.php';
 
-// AVAILABILITY DROPDOWN ON ALL OBJECTS
+// AVAILABILITY DROPDOWN ON ALL PACKAGES
 require_once plugin_dir_path( __FILE__ ) . 'loan-availability.php';
+
+// SORTING ON ALL PACKAGES
+require_once plugin_dir_path( __FILE__ ) . 'object-sorting.php';
+
+// WAIT LISTS
+require_once plugin_dir_path( __FILE__ ) . 'wait-list.php';
 
 // MANUAL PAGE
 require_once plugin_dir_path( __FILE__ ) . 'loan-manual.php';

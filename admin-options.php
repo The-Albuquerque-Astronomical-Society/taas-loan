@@ -101,7 +101,7 @@ if ( ! class_exists( 'SCWP_Theme_Options' ) ) {
 					unset( $options['hide_comments'] ); // Remove from options if not checked
 				}
 
-				// Loan Manager email and phone fields.
+				// Telescope Loan Program Manager email and phone fields.
 				$options = TAAS_Loan_Notify::sanitize( $options );
 
 				// Links
