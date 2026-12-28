@@ -2,7 +2,7 @@
 /**
  * Delete all loan program data.
  *
- * Removes every item, loan record, category, equipment row and package history, and optionally the pictures
+ * Removes every item, loan record, category, equipment row, package history and inventory sheet, and optionally the pictures
  * attached to the items. Settings are kept. Vik Rent Items is not touched.
  *
  * Admin: bottom of Settings > TAAS Loan Program
@@ -118,6 +118,7 @@ class TAAS_Loan_Reset {
 			'pictures'   => count( self::picture_ids( $items ) ),
 			'equipment'  => count( TAAS_Loan_Equipment::all() ),
 			'history'    => count( TAAS_Loan_History::all() ),
+			'inventory'  => count( TAAS_Loan_Inventory::all() ),
 		);
 	}
 
@@ -139,6 +140,7 @@ class TAAS_Loan_Reset {
 			'pictures'   => 0,
 			'equipment'  => TAAS_Loan_Equipment::delete_all(),
 			'history'    => TAAS_Loan_History::delete_all(),
+			'inventory'  => TAAS_Loan_Inventory::delete_all(),
 		);
 		$items = self::item_ids();
 
@@ -189,14 +191,15 @@ class TAAS_Loan_Reset {
 		<p>
 			<?php
 			printf(
-				/* translators: 1: items, 2: loan records, 3: categories, 4: pictures, 5: equipment, 6: package history. */
-				esc_html__( 'Permanently deletes %1$d items, %2$d loan records, %3$d categories, %5$d pieces of equipment, %6$d package history entries and %4$d pictures attached to items. Use it to start over, for example before importing again.', 'sharing-club' ),
+				/* translators: 1: items, 2: loan records, 3: categories, 4: pictures, 5: equipment, 6: package history, 7: inventory sheets. */
+				esc_html__( 'Permanently deletes %1$d items, %2$d loan records, %3$d categories, %5$d pieces of equipment, %6$d package history entries, %7$d inventory sheets and %4$d pictures attached to items. Use it to start over, for example before importing again.', 'sharing-club' ),
 				(int) $c['items'],
 				(int) $c['lendings'],
 				(int) $c['categories'],
 				(int) $c['pictures'],
 				(int) $c['equipment'],
-				(int) $c['history']
+				(int) $c['history'],
+				(int) $c['inventory']
 			);
 			?>
 		</p>
@@ -256,6 +259,7 @@ class TAAS_Loan_Reset {
 					'pictures'   => $done['pictures'],
 					'equipment'  => $done['equipment'],
 					'history'    => $done['history'],
+					'inventory'  => $done['inventory'],
 				),
 				$back
 			)
@@ -286,14 +290,15 @@ class TAAS_Loan_Reset {
 			};
 			echo '<div class="notice notice-success"><p>';
 			printf(
-				/* translators: 1: items, 2: loan records, 3: categories, 4: pictures, 5: equipment, 6: package history. */
-				esc_html__( 'Deleted %1$d items, %2$d loan records, %3$d categories, %5$d pieces of equipment, %6$d package history entries and %4$d pictures.', 'sharing-club' ),
+				/* translators: 1: items, 2: loan records, 3: categories, 4: pictures, 5: equipment, 6: package history, 7: inventory sheets. */
+				esc_html__( 'Deleted %1$d items, %2$d loan records, %3$d categories, %5$d pieces of equipment, %6$d package history entries, %7$d inventory sheets and %4$d pictures.', 'sharing-club' ),
 				(int) $n( 'items' ),
 				(int) $n( 'lendings' ),
 				(int) $n( 'categories' ),
 				(int) $n( 'pictures' ),
 				(int) $n( 'equipment' ),
-				(int) $n( 'history' )
+				(int) $n( 'history' ),
+				(int) $n( 'inventory' )
 			);
 			echo '</p></div>';
 		}
@@ -323,12 +328,13 @@ class TAAS_Loan_Reset {
 		$c = self::counts();
 		WP_CLI::confirm(
 			sprintf(
-				'Permanently delete %d items, %d loan records, %d categories, %d pieces of equipment, %d package history entries%s?',
+				'Permanently delete %d items, %d loan records, %d categories, %d pieces of equipment, %d package history entries, %d inventory sheets%s?',
 				$c['items'],
 				$c['lendings'],
 				$c['categories'],
 				$c['equipment'],
 				$c['history'],
+				$c['inventory'],
 				empty( $assoc_args['keep-pictures'] ) ? sprintf( ' and %d pictures', $c['pictures'] ) : ''
 			),
 			$assoc_args
@@ -336,12 +342,13 @@ class TAAS_Loan_Reset {
 		$done = self::reset( empty( $assoc_args['keep-pictures'] ) );
 		WP_CLI::success(
 			sprintf(
-				'Deleted %d items, %d loan records, %d categories, %d pieces of equipment, %d package history entries and %d pictures.',
+				'Deleted %d items, %d loan records, %d categories, %d pieces of equipment, %d package history entries, %d inventory sheets and %d pictures.',
 				$done['items'],
 				$done['lendings'],
 				$done['categories'],
 				$done['equipment'],
 				$done['history'],
+				$done['inventory'],
 				$done['pictures']
 			)
 		);

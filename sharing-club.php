@@ -106,6 +106,8 @@ function scwp_sort_menu( $custom ) {
         'taxonomy=shared_item_category'      => 50,
         'taas-package-history'               => 35,
         'taas-equipment'                     => 55,
+        'taas-inventory'                     => 56,
+        'taas-telescope-numbers'             => 57,
         'taas-vri-import'                    => 90,
         'taas_loan_manual'                   => 95,
     );
@@ -376,6 +378,12 @@ require_once plugin_dir_path( __FILE__ ) . 'equipment.php';
 
 // PACKAGE HISTORY
 require_once plugin_dir_path( __FILE__ ) . 'history.php';
+
+// TELESCOPE DETAILS AND NUMBERS
+require_once plugin_dir_path( __FILE__ ) . 'telescopes.php';
+
+// INVENTORY SHEETS
+require_once plugin_dir_path( __FILE__ ) . 'inventory.php';
 
 // PACKAGE NUMBERS
 require_once plugin_dir_path( __FILE__ ) . 'package-number.php';
