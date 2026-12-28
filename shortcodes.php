@@ -78,6 +78,7 @@ class TAAS_Loan_Shortcodes {
 	public static function set_state( $lending_id, $state ) {
 		if ( isset( self::states()[ $state ] ) ) {
 			update_comment_meta( (int) $lending_id, self::STATE_META, $state );
+			TAAS_Loan_History::sync( (int) $lending_id );
 			TAAS_Loan_Waitlist::loan_changed( (int) $lending_id, $state );
 		}
 	}

@@ -143,13 +143,29 @@ add_meta_box( 'form_meta_box', __( 'Lending data', 'sharing-club' ), 'scwp_meta_
 <?php
 TAAS_Loan_Checkout::due_date_script( 'taas-lending-lent', 'taas-lending-due' );
 
+/**
+ * First choice in the User list for a loan imported with a name but no member account,
+ * so saving the form doesn't give the loan to someone else. '' for other loans.
+ */
+function scwp_unlinked_borrower( $item ) {
+    global $wpdb;
+    if ( ! $item['comment_ID'] || $item['user_id'] ) {
+        return '';
+    }
+    $name = (string) $wpdb->get_var( $wpdb->prepare( "SELECT comment_author FROM {$wpdb->comments} WHERE comment_ID = %d", $item['comment_ID'] ) );
+    /* translators: %s: borrower's name. */
+    return '' === $name ? '' : sprintf( __( '%s (no member account)', 'sharing-club' ), $name );
+}
+
 function scwp_meta_box_handler( $item ) {
     ?>
 <table class="form-table" role="presentation">
     <tbody>
     <tr class="form-field">
         <th scope="row"><label for="user_id"><?php esc_html_e( 'User', 'sharing-club' ); ?></label></th>
-        <td><?php scwp_generate_select( 'user_id', 'users', intval( $item['user_id'] ), 'user_nicename' ); ?></td>
+        <td>
+            <?php scwp_generate_select( 'user_id', 'users', intval( $item['user_id'] ), 'user_nicename', null, scwp_unlinked_borrower( $item ) ); ?>
+        </td>
     </tr>
     <tr class="form-field">
         <th scope="row"><label for="comment_post_ID"><?php esc_html_e( 'Package', 'sharing-club' ); ?></label></th>

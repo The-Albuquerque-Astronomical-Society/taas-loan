@@ -41,13 +41,14 @@ function scwp_validate_lending($item){
     return implode('<br />', $messages);
 }
 
-function scwp_generate_select($selector_id, $table, $selected = 0, $label = NULL, $where = NULL) {
+function scwp_generate_select($selector_id, $table, $selected = 0, $label = NULL, $where = NULL, $none = '') {
     global $wpdb;
     if($label==NULL)$label = $select_id;
     $query = "SELECT ID, $label AS label FROM ".$wpdb->$table;
     if($where)$query .= ' WHERE '.$where;
     $data = $wpdb->get_results($query);
     echo '<select name="'. $selector_id .'">';
+    if ('' !== $none) echo '<option value="0">', esc_html($none), '</option>';
     foreach ($data as $r) {
         echo '<option value="', $r->ID, '"', $selected == $r->ID ? ' selected="selected"' : '', '>', $r->label, '</option>';
     }
@@ -103,6 +104,8 @@ function scwp_sort_menu( $custom ) {
         'taas_loan_checkout'                 => 30,
         'post-new.php?post_type=shared_item' => 40,
         'taxonomy=shared_item_category'      => 50,
+        'taas-package-history'               => 35,
+        'taas-equipment'                     => 55,
         'taas-vri-import'                    => 90,
         'taas_loan_manual'                   => 95,
     );
@@ -367,6 +370,12 @@ require_once plugin_dir_path( __FILE__ ) . 'admin-options.php';
 
 // IMPORT FROM VIK RENT ITEMS
 require_once plugin_dir_path( __FILE__ ) . 'vri-import.php';
+
+// EQUIPMENT DATABASE
+require_once plugin_dir_path( __FILE__ ) . 'equipment.php';
+
+// PACKAGE HISTORY
+require_once plugin_dir_path( __FILE__ ) . 'history.php';
 
 // PACKAGE NUMBERS
 require_once plugin_dir_path( __FILE__ ) . 'package-number.php';

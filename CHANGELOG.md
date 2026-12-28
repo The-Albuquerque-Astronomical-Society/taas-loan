@@ -4,6 +4,11 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+- New **Equipment** page and database: every telescope, eyepiece and accessory, with its ID, package or location, value and telescope specs. **Import spreadsheet** fills it from the Telescopes, Eyepieces and Accessories tabs of the Loan Program Master spreadsheet, with a preview first, and can be run again to bring in changes. Also `wp taas-loan import-equipment`.
+- Each package's page lists the equipment **In this package**, matched by Package Number. Its edit screen also shows IDs, values and comments, and the Equipment page links to each package.
+- New **Package History** page: who had each package and when, kept up to date as packages are checked out and returned. **Import spreadsheet** adds past loans from the Package Loans tab of the Loan Program Master spreadsheet, and checks out the ones with no To date. Also `wp taas-loan import-history`.
+- **Delete all data** also deletes equipment and package history.
+
 ## [2.2.0] - 2026-12-27
 
 - Three categories are added automatically: **Telescopes**, **Premium Eyepieces** and **Accessories**. Ones that already exist are kept as they are, and ones you rename or delete later don't come back.
