@@ -4,6 +4,8 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-28
+
 - Telescope packages have a **Type**, **Size** and **Tracking**, shown on their website page and editable in the new **Telescope** box on the edit screen.
 - New **Telescope Numbers** page: how many telescope packages there are by type and size, and by tracking, and how many are available or on loan. **Import spreadsheet** fills in the details from the Package tab of the Loan Program Master spreadsheet, with a preview first. Also `wp taas-loan import-telescopes`.
 - New **Inventory Sheets** page: a sheet for each telescope package listing everything that belongs in it, to edit and print, one at a time or all together. **Import spreadsheet** fills them from the P-1, P-2, ... tabs of the Loan Program Master spreadsheet and points out IDs that don't match the equipment list. Also `wp taas-loan import-inventory`.
