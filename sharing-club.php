@@ -5,7 +5,7 @@ Plugin URI: https://github.com/The-Albuquerque-Astronomical-Society/taas-loan
 Update URI: false
 Description: Share books, dvd, tools, toys or any object with your community. Your users can easily lend, borrow and rate items and you know who borrowed what. Based on the Sharing Club plugin (https://wordpress.org/plugins/sharing-club/) by Manu Z. (netdelight).
 Author: Jim Fordice
-Version: 2.3.0
+Version: 2.4.0
 Requires at least: 7.1
 Requires PHP: 7.4
 Text Domain: sharing-club
@@ -106,6 +106,8 @@ function scwp_sort_menu( $custom ) {
         'taxonomy=shared_item_category'      => 50,
         'taas-package-history'               => 35,
         'taas-equipment'                     => 55,
+        'taas-inventory'                     => 56,
+        'taas-telescope-numbers'             => 57,
         'taas-vri-import'                    => 90,
         'taas_loan_manual'                   => 95,
     );
@@ -376,6 +378,12 @@ require_once plugin_dir_path( __FILE__ ) . 'equipment.php';
 
 // PACKAGE HISTORY
 require_once plugin_dir_path( __FILE__ ) . 'history.php';
+
+// TELESCOPE DETAILS AND NUMBERS
+require_once plugin_dir_path( __FILE__ ) . 'telescopes.php';
+
+// INVENTORY SHEETS
+require_once plugin_dir_path( __FILE__ ) . 'inventory.php';
 
 // PACKAGE NUMBERS
 require_once plugin_dir_path( __FILE__ ) . 'package-number.php';

@@ -322,6 +322,28 @@ class TAAS_Loan_Equipment {
 	}
 
 	/**
+	 * Names of all tabs.
+	 *
+	 * @param string $path Path of the .xlsx file.
+	 * @return string[]|WP_Error
+	 */
+	public static function tab_names( $path ) {
+		$checked = self::read_tabs( $path, array() );
+		if ( is_wp_error( $checked ) ) {
+			return $checked;
+		}
+		$zip = new ZipArchive();
+		$zip->open( $path );
+		$book = self::xml( $zip, 'xl/workbook.xml' );
+		$zip->close();
+		$out = array();
+		foreach ( $book->sheets->sheet as $sheet ) {
+			$out[] = trim( (string) $sheet['name'] );
+		}
+		return $out;
+	}
+
+	/**
 	 * Cells of some tabs. The other tabs are not read.
 	 *
 	 * @param string               $path Path of the .xlsx file.

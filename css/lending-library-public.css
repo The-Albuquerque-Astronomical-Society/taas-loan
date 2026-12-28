@@ -467,6 +467,11 @@ article .entry-header.entry-header{
     margin: 0 0 0.9em;
     padding: 0;
 }
+.taas-loan .taas-loan-telescope {
+    margin: 0 0 1.5em;
+    padding: 0;
+    list-style: none;
+}
 .taas-loan-equipment {
     margin-bottom: 1.5em;
 }

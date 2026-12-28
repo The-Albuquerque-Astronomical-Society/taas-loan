@@ -62,6 +62,8 @@ class TAAS_Loan_Manual {
 		$lendings  = self::link( 'edit.php?post_type=shared_item&page=display_lending_table', 'Lendings' );
 		$checkout  = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Checkout::PAGE, 'Check out' );
 		$equipment = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Equipment::PAGE, 'Equipment' );
+		$inventory = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Inventory::PAGE, 'Inventory Sheets' );
+		$numbers   = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Telescopes::PAGE, 'Telescope Numbers' );
 		$history   = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_History::PAGE, 'Package History' );
 		$import    = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_VRI_Importer::PAGE, 'Import' );
 		$settings  = self::link( 'options-general.php?page=theme-settings', 'Settings > TAAS Loan Program' );
@@ -207,6 +209,8 @@ class TAAS_Loan_Manual {
 					<tr><th scope="row">Restrict Access</th><td>From the Restrict Content Pro plugin, not the TAAS Loan Program. Sets which membership levels and roles can see loan items. Ask the site admin before changing it.</td></tr>
 					<tr><th scope="row">Re-Order</th><td>From the Post Types Order plugin. Drag items up and down to set a custom order, then click <strong>Update</strong>.</td></tr>
 					<tr><th scope="row"><?php $a( $equipment ); ?></th><td>Every telescope, eyepiece and accessory TAAS owns, brought in from the Loan Program Master spreadsheet (see <a href="#items">Adding and editing items</a>).</td></tr>
+					<tr><th scope="row"><?php $a( $inventory ); ?></th><td>A printable list of everything in each telescope package (see <a href="#items">Adding and editing items</a>).</td></tr>
+					<tr><th scope="row"><?php $a( $numbers ); ?></th><td>How many telescope packages there are by type, size and tracking, and how many are available or on loan (see <a href="#items">Adding and editing items</a>).</td></tr>
 					<tr><th scope="row"><?php $a( $import ); ?></th><td>Copies equipment from the old Vik Rent Items system. Only needed once (see <a href="#items">Adding and editing items</a>).</td></tr>
 					<tr><th scope="row">Manual</th><td>This page.</td></tr>
 				</tbody>
@@ -219,6 +223,7 @@ class TAAS_Loan_Manual {
 				<li><strong>Description:</strong> the full details members see on the item's page. The first 30 words are shown in lists.</li>
 				<li><strong>Featured image:</strong> the item's picture (in the right-hand column).</li>
 				<li><strong>Package Number:</strong> the item's number (right-hand column), shown on <?php $a( $objects ); ?> and the item's page. Items imported from Vik Rent Items already have their Vik Rent Items ID; type a number for new items.</li>
+				<li><strong>Telescope:</strong> for telescopes and binoculars, pick the Type and Tracking and type the Size (right-hand column). Leave them empty for anything else.</li>
 				<li><strong>Categories:</strong> tick the group it belongs in (right-hand column).</li>
 				<li>Click <strong>Publish</strong> (or <strong>Update</strong>).</li>
 			</ol>
@@ -226,13 +231,15 @@ class TAAS_Loan_Manual {
 			<p><strong>Removing an item:</strong> on <?php $a( $objects ); ?>, hover over it and click <em>Trash</em>. It disappears from the website.</p>
 			<p><strong>Categories:</strong> the program starts with Telescopes, Premium Eyepieces and Accessories. On <?php $a( $cats ); ?> you can add, rename or describe a category. The website shows a picture for each category: the one brought over by Import, or else the picture of its first item.</p>
 			<p><strong>Equipment:</strong> <?php $a( $equipment ); ?> lists each piece of gear with its ID, package or location, and value. To fill or update it, click <strong>Import spreadsheet</strong>, choose the Loan Program Master file (.xlsx), check the preview and click <strong>Import</strong>. It uses the Telescopes, Eyepieces and Accessories tabs and matches on ID, so you can import again whenever the spreadsheet changes. Packages and loans are not changed. Equipment with a package's number is listed on that package's edit screen, and by name under <strong>In this package</strong> on its website page.</p>
+			<p><strong>Inventory sheets:</strong> <?php $a( $inventory ); ?> lists everything that belongs in each telescope package. Click <em>Edit</em> to add, change, move or remove items, then <strong>Save sheet</strong>. Pick an ID for telescopes, eyepieces and accessories, or leave Item empty and type anything else. Click <em>Print</em> for one sheet or <strong>Print all</strong> for every package. <strong>Import spreadsheet</strong> brings in the P-1, P-2 and other inventory tabs; sheets you changed here are kept unless you tick them.</p>
+			<p><strong>Telescope Numbers:</strong> <?php $a( $numbers ); ?> counts the telescope packages. Its <strong>Import spreadsheet</strong> button copies the Type, Size and Tracking columns of the Package tab to the packages with the same Package Number, after a preview. You can import again whenever the spreadsheet changes; it replaces what was typed by hand.</p>
 			<p><strong>Import:</strong> <?php $a( $import ); ?> copies names, descriptions, categories and pictures from Vik Rent Items. Running it again is safe: it skips items it already brought over and fills in missing pictures.</p>
 
 			<h2 id="website">What members see on the website</h2>
 			<ul>
 				<li>The equipment list is on the page that has the <code>[taas_loan_items]</code> shortcode. It shows category cards; clicking one lists its items with a picture, a short description and the In / Out / Requested / Being repaired label.</li>
 				<li>Shortcode options: <code>view="list"</code> (one list, no cards), <code>view="grid"</code> (picture cards grouped by category), <code>category="telescopes,eyepieces"</code> (only those categories, in that order), <code>status="no"</code> (hide the labels).</li>
-				<li>Each item page shows the picture, the Package Number, the description and a <strong>Request this item</strong> button for logged-in members when the item is available. Visitors who aren't logged in get <strong>Log in to request</strong> and <strong>Join TAAS</strong> buttons instead.</li>
+				<li>Each item page shows the picture, the Package Number, the description, a telescope's type, size and tracking, and a <strong>Request this item</strong> button for logged-in members when the item is available. Visitors who aren't logged in get <strong>Log in to request</strong> and <strong>Join TAAS</strong> buttons instead.</li>
 				<li><strong>Reviews:</strong> only members who borrowed an item can leave a written review and star rating on its page. You can turn reviews off in <?php $a( $settings ); ?> (<em>Hide the comment form</em>).</li>
 			</ul>
 
