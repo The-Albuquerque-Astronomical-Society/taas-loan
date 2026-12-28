@@ -467,6 +467,19 @@ article .entry-header.entry-header{
     margin: 0 0 0.9em;
     padding: 0;
 }
+.taas-loan-equipment {
+    margin-bottom: 1.5em;
+}
+.taas-loan .taas-loan-equipment h2 {
+    margin: 0 0 0.4em;
+    padding: 0;
+    font-size: 1.15em;
+}
+.taas-loan .taas-loan-equipment ul {
+    margin: 0;
+    padding: 0 0 0 1.2em;
+    list-style: disc;
+}
 .taas-loan-stars {
     margin: 0 0 0.8em;
     color: #ccc;

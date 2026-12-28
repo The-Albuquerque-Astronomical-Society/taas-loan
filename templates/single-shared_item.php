@@ -100,6 +100,8 @@ $taas_reviews  = ! scwp_get_option( 'hide_comments' );
 					<?php echo TAAS_Loan_Shortcodes::description_html( $taas_post ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- post content, formatted like the_content(). ?>
 				</div>
 
+				<?php TAAS_Loan_Equipment::render_item( $taas_package ); ?>
+
 				<div class="taas-loan-request">
 					<?php if ( ! is_user_logged_in() ) : ?>
 

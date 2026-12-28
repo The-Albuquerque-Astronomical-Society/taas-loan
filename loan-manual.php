@@ -61,6 +61,8 @@ class TAAS_Loan_Manual {
 		$cats      = self::link( 'edit-tags.php?taxonomy=shared_item_category&post_type=shared_item', 'Categories' );
 		$lendings  = self::link( 'edit.php?post_type=shared_item&page=display_lending_table', 'Lendings' );
 		$checkout  = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Checkout::PAGE, 'Check out' );
+		$equipment = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Equipment::PAGE, 'Equipment' );
+		$history   = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_History::PAGE, 'Package History' );
 		$import    = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_VRI_Importer::PAGE, 'Import' );
 		$settings  = self::link( 'options-general.php?page=theme-settings', 'Settings > TAAS Loan Program' );
 		$days      = (int) TAAS_Loan_Checkout::DEFAULT_DAYS;
@@ -171,6 +173,14 @@ class TAAS_Loan_Manual {
 			</ul>
 			<p class="taas-tip">You can still check a held package out to anyone. Look at the wait list first.</p>
 
+			<h2 id="history">Package history</h2>
+			<ul>
+				<li><?php $a( $history ); ?> lists everyone who has had each package, newest first, with the dates and number of days. Pick a package or type a borrower's name to narrow it down.</li>
+				<li>It keeps itself up to date. A checkout adds a line, and marking the package <em>Returned</em> or <em>Damaged needs repair</em> fills in the day it came back.</li>
+				<li><strong>Import spreadsheet</strong> adds past loans from the Package Loans tab of the Loan Program Master file (.xlsx). You see a preview first. A loan with an empty <strong>To</strong> date is also checked out on the website, without sending emails. If no member account has that name, the loan shows only the name; pick the member with <em>Edit</em> on <?php $a( $lendings ); ?>.</li>
+				<li>Deleting a finished loan on <?php $a( $lendings ); ?> keeps its history. Deleting one that's still out removes it.</li>
+			</ul>
+
 			<h2 id="damaged">Damaged items</h2>
 			<ol>
 				<li>Set the item to <em>Damaged needs repair</em>, on <?php $a( $objects ); ?> or with the <strong>Bulk actions</strong> on <?php $a( $lendings ); ?>.</li>
@@ -191,10 +201,12 @@ class TAAS_Loan_Manual {
 					<tr><th scope="row"><?php $a( $objects ); ?></th><td>Every item in the program, with its <strong>Package Number</strong> and <strong>Availability</strong> dropdown. Hover over an item to edit it.</td></tr>
 					<tr><th scope="row"><?php $a( $lendings ); ?></th><td>Every request and loan: who has what, pickup and return dates, status and admin notes. Requests are at the top. Hover over an item name to <em>Edit</em> or <em>Delete</em> a loan. <strong>Bulk actions:</strong> Delete, Mark as returned, Mark as damaged needs repair.</td></tr>
 					<tr><th scope="row"><?php $a( $checkout ); ?></th><td>Check an item out to a member and send the emails.</td></tr>
+					<tr><th scope="row"><?php $a( $history ); ?></th><td>Who had each package and when (see <a href="#history">Package history</a>).</td></tr>
 					<tr><th scope="row"><?php $a( $add ); ?></th><td>Add a new item to the program.</td></tr>
 					<tr><th scope="row"><?php $a( $cats ); ?></th><td>The groups items are sorted into on the website (Telescopes, Eyepieces, and so on).</td></tr>
 					<tr><th scope="row">Restrict Access</th><td>From the Restrict Content Pro plugin, not the TAAS Loan Program. Sets which membership levels and roles can see loan items. Ask the site admin before changing it.</td></tr>
 					<tr><th scope="row">Re-Order</th><td>From the Post Types Order plugin. Drag items up and down to set a custom order, then click <strong>Update</strong>.</td></tr>
+					<tr><th scope="row"><?php $a( $equipment ); ?></th><td>Every telescope, eyepiece and accessory TAAS owns, brought in from the Loan Program Master spreadsheet (see <a href="#items">Adding and editing items</a>).</td></tr>
 					<tr><th scope="row"><?php $a( $import ); ?></th><td>Copies equipment from the old Vik Rent Items system. Only needed once (see <a href="#items">Adding and editing items</a>).</td></tr>
 					<tr><th scope="row">Manual</th><td>This page.</td></tr>
 				</tbody>
@@ -213,6 +225,7 @@ class TAAS_Loan_Manual {
 			<p><strong>Several of the same item?</strong> Add one entry per unit, named "Name #1", "Name #2" and so on, so each can be lent separately.</p>
 			<p><strong>Removing an item:</strong> on <?php $a( $objects ); ?>, hover over it and click <em>Trash</em>. It disappears from the website.</p>
 			<p><strong>Categories:</strong> the program starts with Telescopes, Premium Eyepieces and Accessories. On <?php $a( $cats ); ?> you can add, rename or describe a category. The website shows a picture for each category: the one brought over by Import, or else the picture of its first item.</p>
+			<p><strong>Equipment:</strong> <?php $a( $equipment ); ?> lists each piece of gear with its ID, package or location, and value. To fill or update it, click <strong>Import spreadsheet</strong>, choose the Loan Program Master file (.xlsx), check the preview and click <strong>Import</strong>. It uses the Telescopes, Eyepieces and Accessories tabs and matches on ID, so you can import again whenever the spreadsheet changes. Packages and loans are not changed. Equipment with a package's number is listed on that package's edit screen, and by name under <strong>In this package</strong> on its website page.</p>
 			<p><strong>Import:</strong> <?php $a( $import ); ?> copies names, descriptions, categories and pictures from Vik Rent Items. Running it again is safe: it skips items it already brought over and fills in missing pictures.</p>
 
 			<h2 id="website">What members see on the website</h2>

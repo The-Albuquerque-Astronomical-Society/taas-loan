@@ -32,6 +32,9 @@ class Lending_Table extends WP_List_Table {
     }
     function column_default($item, $column_name){
         switch($column_name){
+            case 'user_nicename':
+                // Loans imported from the spreadsheet can have a name but no member account.
+                return esc_html(null !== $item->user_nicename ? $item->user_nicename : $item->comment_author);
             case 'availability':
                 $labels = array( 'requested' => __( 'Requested', 'sharing-club' ) ) + TAAS_Loan_Shortcodes::states();
                 return esc_html( $labels[ $item->availability ] );
@@ -115,6 +118,7 @@ class Lending_Table extends WP_List_Table {
                 $item_ids = $wpdb->get_col("SELECT DISTINCT comment_post_ID FROM $table_name WHERE comment_ID IN($ids) AND comment_type = 'lending'");
                 $wpdb->query("DELETE FROM $table_name WHERE comment_ID IN($ids)");
                 $wpdb->query("DELETE FROM {$wpdb->commentmeta} WHERE comment_id IN($ids)");
+                array_map(array('TAAS_Loan_History', 'loan_deleted'), array_map('intval', explode(',', $ids)));
                 // Deleting a loan or request can free the package for the next member waiting.
                 foreach ($item_ids as $item_id) {
                     TAAS_Loan_Waitlist::notify_next((int) $item_id);
@@ -157,7 +161,7 @@ class Lending_Table extends WP_List_Table {
         $order   = (!empty($_REQUEST['order']) && 'asc' === strtolower($_REQUEST['order'])) ? 'ASC' : 'DESC';
         $sort    = isset($columns_sql[$orderby]) ? $columns_sql[$orderby] : 'lending.comment_date_gmt';
 
-        $query = $wpdb->prepare("SELECT lending.comment_ID AS ID, lending.comment_post_ID AS item_id, users.user_nicename, objects.post_title AS name, lending.comment_agent AS note, lending.comment_date, lending.comment_date_gmt,
+        $query = $wpdb->prepare("SELECT lending.comment_ID AS ID, lending.comment_post_ID AS item_id, users.user_nicename, objects.post_title AS name, lending.comment_agent AS note, lending.comment_author, lending.comment_date, lending.comment_date_gmt,
         DATE_FORMAT(lending.comment_date, '%%d/%%m/%%Y') AS fr_date_start, DATE_FORMAT(lending.comment_date_gmt, '%%d/%%m/%%Y') AS fr_date_end, meta.meta_value AS state
         FROM ".$wpdb->comments." AS lending
         LEFT JOIN ".$wpdb->posts." AS objects ON (objects.ID = lending.comment_post_ID)

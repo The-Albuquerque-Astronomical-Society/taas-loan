@@ -116,6 +116,41 @@ wp taas-loan import-vri --dry-run   # preview only
 wp taas-loan import-vri             # import
 ```
 
+## Equipment database
+
+**TAAS Loan Program > Equipment** lists every telescope, eyepiece and accessory TAAS owns. It's filled from the **Telescopes**, **Eyepieces** and **Accessories** tabs of the Loan Program Master spreadsheet:
+
+1. Click **Import spreadsheet**, choose the `.xlsx` file and click **Preview**.
+2. Check what will be added and updated, then click **Import**.
+
+- Rows are matched on **ID** (e.g. `TLS1`), so you can import again whenever the spreadsheet changes. The spreadsheet's values replace the ones in the database.
+- IDs with no description are skipped.
+- Equipment that's no longer in the spreadsheet is kept unless you tick the box to delete it.
+- The other tabs, which name borrowers, aren't read, and the file isn't kept on the website.
+- Packages and loans aren't changed.
+- Equipment is matched to packages by **Package Number**. A package's page lists its equipment by name under **In this package**; its edit screen also shows IDs, values and comments. If your theme has its own `single-shared_item.php`, add `TAAS_Loan_Equipment::render_item( $taas_package );` to it.
+- Column headings must be in the first row. Columns can be in any order.
+
+On the command line:
+
+```sh
+wp taas-loan import-equipment "Loan Program Master.xlsx" --dry-run   # preview only
+wp taas-loan import-equipment "Loan Program Master.xlsx"             # import (add --remove-missing to delete the rest)
+```
+
+## Package history
+
+**TAAS Loan Program > Package History** shows who had each package and when. Checkouts and returns on the website are added as they happen, including loans that were already on the website when this was installed (for those that had been returned, the due date is used, because the real day wasn't recorded).
+
+**Import spreadsheet** adds past loans from the **Package Loans** tab of the Loan Program Master spreadsheet, with a preview first:
+
+- Each package starts with a line like `Package 1 - Name`, followed by its loans: From, To and Name.
+- **An empty To date means the package is still out.** It's checked out on the website too, linked to the member's account if exactly one has that name. Otherwise the loan has only the name. No emails are sent.
+- Importing again updates past loans. Loans the website follows are never changed; the preview tells you if the spreadsheet disagrees.
+- Dates that look wrong are listed under **Please check**.
+
+On the command line: `wp taas-loan import-history "Loan Program Master.xlsx"` (with `--dry-run` or `--remove-missing`).
+
 ## Settings
 
 Found under **Settings > TAAS Loan Program**:
@@ -136,7 +171,7 @@ Found under **Settings > TAAS Loan Program**:
 
 ### Starting over
 
-At the bottom of **Settings > TAAS Loan Program**, **Delete all data** permanently removes every item, loan record and category, plus (if ticked) the pictures attached to items. Type `DELETE` to confirm. The three starting categories are then added again. Your settings, other pages and posts, and Vik Rent Items are not touched. Back up the site first: this can't be undone.
+At the bottom of **Settings > TAAS Loan Program**, **Delete all data** permanently removes every item, loan record, category, piece of equipment and package history entry, plus (if ticked) the pictures attached to items. Type `DELETE` to confirm. The three starting categories are then added again. Your settings, other pages and posts, and Vik Rent Items are not touched. Back up the site first: this can't be undone.
 
 On the command line: `wp taas-loan reset` (add `--keep-pictures` to keep the pictures).
 
@@ -193,6 +228,8 @@ Equipment items are a WordPress custom post type (`shared_item`) with their own 
 | Rating | `comment_karma` |
 
 Wait list entries are also rows in `wp_comments`, with the type and status `taas_waitlist`. The lowest `comment_ID` is first in line.
+
+Equipment is in its own table, `wp_taas_equipment`, with one row per piece of gear. Package history is in `wp_taas_package_history`; rows with a `lending_id` follow that loan.
 
 To add more fields to items or loans, use [Advanced Custom Fields](https://wordpress.org/plugins/advanced-custom-fields/).
 
