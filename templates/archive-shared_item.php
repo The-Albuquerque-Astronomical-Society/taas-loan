@@ -8,7 +8,7 @@ get_header();
             
         <?php
         // don't display if the club is private !
-        if( !is_user_logged_in() && !scwp_get_option('public')){
+        if( ! TAAS_Loan_Access::can_view_items() ){
             echo '<h3>'.__('Sorry, you are not allowed to view this item.').'</h3>';
             get_footer();
             exit();

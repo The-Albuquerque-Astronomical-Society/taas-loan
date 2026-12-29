@@ -568,6 +568,18 @@ article .entry-header.entry-header{
     margin: 0;
 }
 
+/* Visitor's request button, which opens the "Log in / Join" box */
+.taas-loan-ask > summary {
+    cursor: pointer;
+    list-style: none;
+}
+.taas-loan-ask > summary::-webkit-details-marker {
+    display: none;
+}
+.taas-loan-ask[open] > summary {
+    margin-bottom: 1em;
+}
+
 /* Reviews */
 .taas-loan-reviews {
     margin-top: 2em;

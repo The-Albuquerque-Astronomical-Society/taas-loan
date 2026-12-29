@@ -3,7 +3,7 @@
  * Who can do what, and a page for each group.
  *
  * [taas_loan_members]      Members: their own loans and requests, and the equipment. Needs a login.
- * [taas_loan_non_members]  Visitors: the equipment, with Log in and Join buttons.
+ * [taas_loan_non_members]  Visitors: the equipment. They're asked to log in or join when they try to borrow.
  * [taas_loan_manager]      Telescope Loan Program Manager: links to every Loan Program screen and the settings.
  *
  * The first two also take the options of [taas_loan_items].
@@ -163,7 +163,9 @@ class TAAS_Loan_Access {
 	 * ------------------------------------------------------------------ */
 
 	/**
-	 * Visitor page. Follows the "Make TAAS Loan Program public" setting.
+	 * Visitor page. Anyone can see it, whatever the "Make TAAS Loan Program public"
+	 * setting is: putting this on a page is what makes the equipment public. Item pages
+	 * ask visitors to log in or join when they try to borrow something.
 	 *
 	 * @param array|string $atts Same options as [taas_loan_items].
 	 * @return string
@@ -172,14 +174,28 @@ class TAAS_Loan_Access {
 		TAAS_Loan_Shortcodes::enqueue_style();
 		TAAS_Loan_Shortcodes::remember_page( self::NON_MEMBERS );
 
-		if ( is_user_logged_in() ) {
-			return TAAS_Loan_Shortcodes::listing( $atts, self::NON_MEMBERS );
-		}
-		if ( ! scwp_get_option( 'public' ) ) {
-			return '<div class="taas-loan">' . self::login_box( __( 'The equipment list is for TAAS members.', 'sharing-club' ) ) . '</div>';
-		}
-		return '<div class="taas-loan">' . self::login_box( __( 'TAAS members can borrow this equipment for free. Join TAAS, or log in if you\'re already a member.', 'sharing-club' ) ) . '</div>'
-			. TAAS_Loan_Shortcodes::listing( $atts, self::NON_MEMBERS );
+		return TAAS_Loan_Shortcodes::listing( $atts, self::NON_MEMBERS );
+	}
+
+	/**
+	 * Whether whoever is looking may see item pages: members always, and visitors if the
+	 * loan program is public or there's a page with [taas_loan_non_members].
+	 *
+	 * @return bool
+	 */
+	public static function can_view_items() {
+		return is_user_logged_in() || scwp_get_option( 'public' ) || TAAS_Loan_Shortcodes::page_with( self::NON_MEMBERS );
+	}
+
+	/**
+	 * The button visitors see on an item page. It opens a message asking them to log in or join.
+	 *
+	 * @param string $label Button text.
+	 */
+	public static function render_visitor_button( $label ) {
+		echo '<details class="taas-loan-ask"><summary class="taas-loan-button">' . esc_html( $label ) . '</summary>';
+		echo self::login_box( __( 'To borrow equipment you need to be a TAAS member. Log in if you\'re a member, or join TAAS.', 'sharing-club' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside.
+		echo '</details>';
 	}
 
 	/* ------------------------------------------------------------------
@@ -264,7 +280,7 @@ class TAAS_Loan_Access {
 	public static function render_settings() {
 		$list = array(
 			self::MEMBERS     => array( __( 'Member access', 'sharing-club' ), __( 'The member\'s own loans and requests, and the equipment to request. Asks visitors to log in or join.', 'sharing-club' ) ),
-			self::NON_MEMBERS => array( __( 'Non-member access', 'sharing-club' ), __( 'The equipment to browse, with Log in and Join TAAS buttons. Visitors only see the equipment if "Make TAAS Loan Program public" is ticked below.', 'sharing-club' ) ),
+			self::NON_MEMBERS => array( __( 'Non-member access', 'sharing-club' ), __( 'The equipment, for anyone to browse without logging in. Visitors who try to borrow something are asked to log in or join TAAS.', 'sharing-club' ) ),
 			self::MANAGER     => array( __( 'Loan Program Manager', 'sharing-club' ), __( 'Links to every Loan Program menu item and these settings. Only works for administrators and the Telescope Loan Program Manager role.', 'sharing-club' ) ),
 			'taas_loan_items' => array( __( 'Equipment only', 'sharing-club' ), __( 'One page for everyone: the equipment, without the parts above.', 'sharing-club' ) ),
 		);

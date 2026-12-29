@@ -103,6 +103,7 @@ class TAAS_Loan_Manual {
 				<li><a href="#waitlist">Wait lists</a></li>
 				<li><a href="#damaged">Damaged items</a></li>
 				<li><a href="#extend">Changing dates and late items</a></li>
+				<li><a href="#members">Memberships and contact information</a></li>
 				<li><a href="#menu">The menu, item by item</a></li>
 				<li><a href="#items">Adding and editing items</a></li>
 				<li><a href="#website">What members see on the website</a></li>
@@ -198,6 +199,14 @@ class TAAS_Loan_Manual {
 				<li><strong>Late items:</strong> an item stays <em>Checked Out</em> after its return date until you mark it Returned. To find late items, sort <?php $a( $lendings ); ?> by <strong>Return date</strong> and look for dates in the past.</li>
 			</ul>
 
+			<h2 id="members">Memberships and contact information</h2>
+			<ul>
+				<li>Borrowers have to stay TAAS members while they have equipment. <?php $a( $lendings ); ?> shows when each borrower's membership expires, in <strong style="color:#b32d2e">red</strong> if it has.</li>
+				<li>Every morning, everyone who has a package is checked. If any membership has expired, you get one email listing them. You're only emailed once about each one, but the date stays red until they renew.</li>
+				<li><em>Not on file</em> means no date was found for that member. Check their membership yourself.</li>
+				<li><strong>Contact</strong> shows the borrower's email, phone numbers and address. <strong>Print</strong> prints just that.</li>
+			</ul>
+
 			<h2 id="menu">The menu, item by item</h2>
 			<table class="widefat striped">
 				<tbody>
@@ -239,8 +248,8 @@ class TAAS_Loan_Manual {
 			<ul>
 				<li>The equipment list is on the page that has the <code>[taas_loan_items]</code> shortcode. It shows category cards; clicking one lists its items with a picture, a short description and the In / Out / Requested / Being repaired label.</li>
 				<li>Shortcode options: <code>view="list"</code> (one list, no cards), <code>view="grid"</code> (picture cards grouped by category), <code>category="telescopes,eyepieces"</code> (only those categories, in that order), <code>status="no"</code> (hide the labels).</li>
-				<li>There is also a shortcode for each group: <code>[taas_loan_members]</code> (a member's own loans, and the equipment), <code>[taas_loan_non_members]</code> (the equipment, with Log in and Join TAAS buttons) and <code>[taas_loan_manager]</code> (links to every screen in this manual). They're listed in <?php $a( $settings ); ?>.</li>
-				<li>Each item page shows the picture, the Package Number, the description, a telescope's type, size and tracking, and a <strong>Request this item</strong> button for logged-in members when the item is available. Visitors who aren't logged in get <strong>Log in to request</strong> and <strong>Join TAAS</strong> buttons instead.</li>
+				<li>There is also a shortcode for each group: <code>[taas_loan_members]</code> (a member's own loans, and the equipment), <code>[taas_loan_non_members]</code> (the equipment, which anyone can see without logging in) and <code>[taas_loan_manager]</code> (links to every screen in this manual). They're listed in <?php $a( $settings ); ?>.</li>
+				<li>Each item page shows the picture, the Package Number, the description, a telescope's type, size and tracking, and a <strong>Request this item</strong> button for logged-in members when the item is available. Visitors can click it too, but are asked to log in or join TAAS.</li>
 				<li><strong>Reviews:</strong> only members who borrowed an item can leave a written review and star rating on its page. You can turn reviews off in <?php $a( $settings ); ?> (<em>Hide the comment form</em>).</li>
 			</ul>
 
@@ -252,6 +261,7 @@ class TAAS_Loan_Manual {
 					<tr><td>A member requests an item</td><td>The member</td><td>Their request arrived and the Telescope Loan Program Manager will be in touch to arrange pickup. (Can be turned off in settings.)</td></tr>
 					<tr><td>An item is checked out (with the email box ticked)</td><td>The member and the loan team</td><td>The item, the pickup date and the return date.</td></tr>
 					<tr><td>A package with a wait list becomes available</td><td>The first member in line</td><td>It's their turn, the package is held for them, and how to request it or leave the list. Replying reaches the loan team.</td></tr>
+					<tr><td>The first morning after the membership of someone who has a package expires</td><td>The Telescope Loan Program Manager email(s)</td><td>Who, when their membership expired, what they have, and their email and phone numbers.</td></tr>
 				</tbody>
 			</table>
 			<p>No other emails are sent for returns, damage, or edits on the Lendings page.</p>
@@ -259,7 +269,7 @@ class TAAS_Loan_Manual {
 			<h2 id="settings">Settings</h2>
 			<p>Found at <?php $a( $settings ); ?>.</p>
 			<ul>
-				<li><strong>Make TAAS Loan Program public:</strong> lets visitors browse the equipment list without logging in. Item pages are always visible.</li>
+				<li><strong>Make TAAS Loan Program public:</strong> lets visitors see the equipment on a <code>[taas_loan_items]</code> page. A page with <code>[taas_loan_non_members]</code> is always public, and so are the item pages once there is one.</li>
 				<li><strong>Hide the comment form:</strong> turns off reviews and ratings.</li>
 				<li><strong>Join page</strong> and <strong>Login page:</strong> where the Join TAAS and Log in buttons go.</li>
 				<li><strong>Telescope Loan Program Manager name:</strong> shown with the title in emails to members. Leave it empty to show only the title.</li>
@@ -267,6 +277,7 @@ class TAAS_Loan_Manual {
 				<li><strong>Confirm requests to members:</strong> send members the "we got your request" email.</li>
 				<li><strong>Send emails from:</strong> the address emails come from. Use an address at this site's domain so emails aren't marked as spam.</li>
 				<li><strong>Phone fields:</strong> which Participants Database fields hold members' phone numbers. Members are matched by their WordPress account email.</li>
+				<li><strong>Membership expiration date:</strong> where to find when a membership expires. Check that it shows the right place.</li>
 				<li><strong>Send test email</strong> and <strong>Private test link:</strong> check that emails arrive (see <a href="#trouble">Troubleshooting</a>).</li>
 				<li><strong>Delete all data</strong> (bottom of the page): removes every item, category and loan to start over with the three starting categories. Only site administrators see it.</li>
 			</ul>

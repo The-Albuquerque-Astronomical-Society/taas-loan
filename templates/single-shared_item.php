@@ -4,8 +4,8 @@
  *
  * Copy this file into your theme to change it.
  *
- * Anyone can see the item. Logged-in members can request it; visitors are
- * asked to log in or join.
+ * Logged-in members can request the item; visitors who try to are asked to log
+ * in or join.
  *
  * @package TAAS_Loan_Program
  */
@@ -32,7 +32,7 @@ $taas_reviews  = ! scwp_get_option( 'hide_comments' );
 <div class="taas-loan-page">
 	<div class="taas-loan">
 
-	<?php if ( ! is_user_logged_in() && ! scwp_get_option( 'public' ) ) : ?>
+	<?php if ( ! TAAS_Loan_Access::can_view_items() ) : ?>
 
 		<div class="taas-loan-callout">
 			<p><strong><?php esc_html_e( 'The equipment list is for TAAS members.', 'sharing-club' ); ?></strong></p>
@@ -105,19 +105,7 @@ $taas_reviews  = ! scwp_get_option( 'hide_comments' );
 				<?php TAAS_Loan_Equipment::render_item( $taas_package ); ?>
 
 				<div class="taas-loan-request">
-					<?php if ( ! is_user_logged_in() ) : ?>
-
-						<div class="taas-loan-callout">
-							<p><strong><?php esc_html_e( 'TAAS members can borrow this for free.', 'sharing-club' ); ?></strong></p>
-							<p class="taas-loan-callout-actions">
-								<a class="taas-loan-button" href="<?php echo esc_url( TAAS_Loan_Shortcodes::login_url( get_permalink( $taas_post ) ) ); ?>"><?php esc_html_e( 'Log in to request', 'sharing-club' ); ?></a>
-								<?php if ( TAAS_Loan_Shortcodes::join_url() ) : ?>
-									<a class="taas-loan-button taas-loan-button-outline" href="<?php echo esc_url( TAAS_Loan_Shortcodes::join_url() ); ?>"><?php esc_html_e( 'Join TAAS', 'sharing-club' ); ?></a>
-								<?php endif; ?>
-							</p>
-						</div>
-
-					<?php elseif ( $taas_is_mine && 'requested' === $taas_status ) : ?>
+					<?php if ( $taas_is_mine && 'requested' === $taas_status ) : ?>
 
 						<p class="taas-loan-note"><?php esc_html_e( 'You have requested this item. The Telescope Loan Program Manager will be in touch to arrange pickup.', 'sharing-club' ); ?></p>
 
@@ -137,6 +125,10 @@ $taas_reviews  = ! scwp_get_option( 'hide_comments' );
 
 						<p class="taas-loan-note"><?php esc_html_e( 'This package is being held for a member on the wait list.', 'sharing-club' ); ?></p>
 
+					<?php elseif ( ! is_user_logged_in() ) : ?>
+
+						<?php TAAS_Loan_Access::render_visitor_button( __( 'Request this item', 'sharing-club' ) ); ?>
+
 					<?php else : ?>
 
 						<form method="post" action="<?php echo esc_url( get_permalink( $taas_post ) ); ?>">
@@ -148,7 +140,11 @@ $taas_reviews  = ! scwp_get_option( 'hide_comments' );
 					<?php endif; ?>
 
 					<?php
-					if ( is_user_logged_in() && ! ( $taas_is_mine && in_array( $taas_status, array( 'requested', 'out' ), true ) ) ) {
+					if ( ! is_user_logged_in() ) {
+						if ( 'in' !== $taas_status || $taas_held ) {
+							TAAS_Loan_Access::render_visitor_button( __( 'Join the wait list', 'sharing-club' ) );
+						}
+					} elseif ( ! ( $taas_is_mine && in_array( $taas_status, array( 'requested', 'out' ), true ) ) ) {
 						TAAS_Loan_Waitlist::render_item( $taas_post );
 					}
 					?>
