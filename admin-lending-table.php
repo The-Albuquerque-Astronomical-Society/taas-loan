@@ -33,7 +33,7 @@ class Lending_Table extends WP_List_Table {
     function column_default($item, $column_name){
         switch($column_name){
             case 'user_nicename':
-                // Loans imported from the spreadsheet can have a name but no member account.
+                // Older and imported loans can have a name but no member account.
                 return esc_html(null !== $item->user_nicename ? $item->user_nicename : $item->comment_author);
             case 'availability':
                 $labels = array( 'requested' => __( 'Requested', 'sharing-club' ) ) + TAAS_Loan_Shortcodes::states();

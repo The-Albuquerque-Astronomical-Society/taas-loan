@@ -2,11 +2,9 @@
 /**
  * Inventory sheets: everything that belongs in each telescope package.
  *
- * Filled from the P-1, P-2, ... tabs of the Loan Program Master spreadsheet, then
- * edited and printed here. An item is a piece of equipment with an ID, or any text.
+ * Edited here, and printed to go with the package.
  *
  * Admin page: TAAS Loan Program > Inventory Sheets
- * WP-CLI:     wp taas-loan import-inventory <file> [--dry-run] [--replace]
  *
  * @package TAAS_Loan_Program
  */
@@ -16,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Stores, imports, edits and prints inventory sheets.
+ * Stores, edits and prints inventory sheets.
  */
 class TAAS_Loan_Inventory {
 
@@ -24,8 +22,6 @@ class TAAS_Loan_Inventory {
 	const PAGE = 'taas-inventory';
 
 	/** Form action and nonce names. */
-	const UPLOAD  = 'taas_inventory_upload';
-	const IMPORT  = 'taas_inventory_import';
 	const SAVE    = 'taas_inventory_save';
 	const HEADING = 'taas_inventory_heading';
 	const PRINT   = 'taas_inventory_print';
@@ -49,15 +45,9 @@ class TAAS_Loan_Inventory {
 		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
 		add_action( 'add_meta_boxes_shared_item', array( __CLASS__, 'add_box' ) );
-		add_action( 'admin_post_' . self::UPLOAD, array( __CLASS__, 'handle_upload' ) );
-		add_action( 'admin_post_' . self::IMPORT, array( __CLASS__, 'handle_import' ) );
 		add_action( 'admin_post_' . self::SAVE, array( __CLASS__, 'handle_save' ) );
 		add_action( 'admin_post_' . self::HEADING, array( __CLASS__, 'handle_heading' ) );
 		add_action( 'admin_post_' . self::PRINT, array( __CLASS__, 'render_print' ) );
-
-		if ( defined( 'WP_CLI' ) && WP_CLI ) {
-			WP_CLI::add_command( 'taas-loan import-inventory', array( __CLASS__, 'cli' ) );
-		}
 	}
 
 	/* ------------------------------------------------------------------
@@ -132,7 +122,7 @@ class TAAS_Loan_Inventory {
 	 * @param array[] $items   Items.
 	 * @return bool
 	 */
-	private static function set( $package, array $items ) {
+	public static function set( $package, array $items ) {
 		global $wpdb;
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery
 		if ( ! $items ) {
@@ -223,87 +213,8 @@ class TAAS_Loan_Inventory {
 	}
 
 	/* ------------------------------------------------------------------
-	 * Importing
+	 * Items
 	 * ------------------------------------------------------------------ */
-
-	/**
-	 * Sheets on the P-1, P-2, ... tabs.
-	 *
-	 * Rows above the "Item" and "Description" headings are the logo and standard text.
-	 *
-	 * @param string $path Path of the .xlsx file.
-	 * @return array|WP_Error 'sheets' (Package Number => items) and 'warnings'.
-	 */
-	public static function read( $path ) {
-		$names = TAAS_Loan_Equipment::tab_names( $path );
-		if ( is_wp_error( $names ) ) {
-			return $names;
-		}
-		$tabs = array();
-		foreach ( $names as $name ) {
-			if ( preg_match( '/^P-(\d+)$/i', $name, $match ) ) {
-				$tabs[ $match[1] ] = $name;
-			}
-		}
-		if ( ! $tabs ) {
-			return new WP_Error( 'taas_inventory_empty', __( 'The spreadsheet has no inventory tabs (P-1, P-2 and so on).', 'sharing-club' ) );
-		}
-		$data = TAAS_Loan_Equipment::read_tabs( $path, $tabs );
-		if ( is_wp_error( $data ) ) {
-			return $data;
-		}
-		$lists     = TAAS_Loan_Equipment::read( $path );
-		$equipment = is_wp_error( $lists ) ? array() : $lists['rows'];
-
-		$out = array(
-			'sheets'   => array(),
-			'warnings' => array(),
-		);
-		foreach ( $data as $number => $rows ) {
-			$items  = array();
-			$titled = '';
-			$start  = false;
-			foreach ( $rows as $cells ) {
-				$item = self::clean(
-					array(
-						'id'          => isset( $cells['A'] ) ? $cells['A'] : '',
-						'description' => isset( $cells['B'] ) ? $cells['B'] : '',
-						'detail'      => isset( $cells['C'] ) ? $cells['C'] : '',
-					)
-				);
-				if ( $start ) {
-					$items[] = $item;
-				} elseif ( 'ITEM' === $item['id'] && 0 === strcasecmp( 'Description', $item['description'] ) ) {
-					$start = true;
-				} elseif ( preg_match( '/^PACKAGE\s+(\S+)$/', $item['id'], $match ) ) {
-					$titled = $match[1];
-				}
-			}
-			if ( ! $start ) {
-				/* translators: %s: spreadsheet tab name. */
-				$out['warnings'][] = sprintf( __( '%s: left out, because it has no line with the headings Item and Description.', 'sharing-club' ), $tabs[ $number ] );
-				continue;
-			}
-			if ( '' !== $titled && (string) $number !== $titled ) {
-				/* translators: 1: spreadsheet tab name, 2: package number typed on the tab. */
-				$out['warnings'][] = sprintf( __( '%1$s: the tab says Package %2$s. The number of the tab is used.', 'sharing-club' ), $tabs[ $number ], $titled );
-			}
-			$items = array_values( array_filter( $items, array( __CLASS__, 'has_text' ) ) );
-			if ( ! $items ) {
-				/* translators: %s: spreadsheet tab name. */
-				$out['warnings'][] = sprintf( __( '%s: left out, because it has no items.', 'sharing-club' ), $tabs[ $number ] );
-				continue;
-			}
-			foreach ( self::problems( $number, $items, $equipment ) as $problem ) {
-				$out['warnings'][] = $tabs[ $number ] . ': ' . $problem;
-			}
-			$out['sheets'][ $number ] = $items;
-		}
-		if ( ! $out['sheets'] ) {
-			return new WP_Error( 'taas_inventory_empty', __( 'No items were found on the inventory tabs.', 'sharing-club' ) );
-		}
-		return $out;
-	}
 
 	/**
 	 * An item with clean text and an upper-case ID.
@@ -311,7 +222,7 @@ class TAAS_Loan_Inventory {
 	 * @param array $item Item.
 	 * @return array{id:string,description:string,detail:string}
 	 */
-	private static function clean( array $item ) {
+	public static function clean( array $item ) {
 		$out = array();
 		foreach ( self::COLUMNS as $column ) {
 			$out[ $column ] = isset( $item[ $column ] ) && is_scalar( $item[ $column ] ) ? sanitize_text_field( (string) $item[ $column ] ) : '';
@@ -328,39 +239,6 @@ class TAAS_Loan_Inventory {
 	 */
 	private static function has_text( array $item ) {
 		return '' !== implode( '', $item );
-	}
-
-	/**
-	 * Sort the spreadsheet's sheets by what importing them would do.
-	 *
-	 * @param array $sheets Sheets from read().
-	 * @return array{created:array,changed:array,unchanged:array} Package Number => items.
-	 */
-	private static function compare( array $sheets ) {
-		$out     = array(
-			'created'   => array(),
-			'changed'   => array(),
-			'unchanged' => array(),
-		);
-		$current = self::all();
-		foreach ( $sheets as $number => $items ) {
-			if ( ! isset( $current[ $number ] ) ) {
-				$out['created'][ $number ] = $items;
-			} else {
-				$out[ $current[ $number ] === $items ? 'unchanged' : 'changed' ][ $number ] = $items;
-			}
-		}
-		return $out;
-	}
-
-	/**
-	 * An item in one line.
-	 *
-	 * @param array $item Item.
-	 * @return string
-	 */
-	private static function line( array $item ) {
-		return implode( ' | ', array_filter( $item, 'strlen' ) );
 	}
 
 	/* ------------------------------------------------------------------
@@ -430,15 +308,6 @@ class TAAS_Loan_Inventory {
 	}
 
 	/**
-	 * Where a user's preview is kept between pages.
-	 *
-	 * @return string
-	 */
-	private static function key() {
-		return 'taas_inventory_preview_' . get_current_user_id();
-	}
-
-	/**
 	 * Add the box to the package edit screen.
 	 */
 	public static function add_box() {
@@ -467,56 +336,6 @@ class TAAS_Loan_Inventory {
 		echo '<p>' . esc_html( sprintf( _n( '%d item', '%d items', count( $items ), 'sharing-club' ), count( $items ) ) ) . '</p>';
 		echo '<p><a class="button" href="' . esc_url( self::edit_url( $number ) ) . '">' . esc_html__( 'Edit', 'sharing-club' ) . '</a> ';
 		echo '<a class="button" target="_blank" href="' . esc_url( self::print_url( $number ) ) . '">' . esc_html__( 'Print', 'sharing-club' ) . '</a></p>';
-	}
-
-	/**
-	 * Read an uploaded spreadsheet and show the preview. The file itself is not kept.
-	 */
-	public static function handle_upload() {
-		TAAS_Loan_Equipment::check( self::UPLOAD );
-		$path = TAAS_Loan_Equipment::uploaded_file();
-		$data = is_wp_error( $path ) ? $path : self::read( $path );
-		if ( is_wp_error( $data ) ) {
-			$data = array( 'error' => $data->get_error_message() );
-		}
-		set_transient( self::key(), $data, HOUR_IN_SECONDS );
-		wp_safe_redirect( self::url( array( 'view' => 'import' ) ) );
-		exit;
-	}
-
-	/**
-	 * Import the sheets ticked in the preview.
-	 */
-	public static function handle_import() {
-		TAAS_Loan_Equipment::check( self::IMPORT );
-		$data = get_transient( self::key() );
-		if ( empty( $data['sheets'] ) ) {
-			$data = array( 'error' => __( 'This preview was already imported or is more than an hour old. Choose the spreadsheet again to import it.', 'sharing-club' ) );
-			set_transient( self::key(), $data, HOUR_IN_SECONDS );
-			wp_safe_redirect( self::url( array( 'view' => 'import' ) ) );
-			exit;
-		}
-		delete_transient( self::key() );
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above.
-		$chosen = isset( $_POST['sheets'] ) ? array_map( 'sanitize_text_field', wp_unslash( (array) $_POST['sheets'] ) ) : array();
-		$saved  = 0;
-		$failed = 0;
-		foreach ( array_intersect_key( $data['sheets'], array_flip( $chosen ) ) as $number => $items ) {
-			if ( self::set( $number, $items ) ) {
-				++$saved;
-			} else {
-				++$failed;
-			}
-		}
-		wp_safe_redirect(
-			self::url(
-				array(
-					'imported' => (string) $saved,
-					'failed'   => (string) $failed,
-				)
-			)
-		);
-		exit;
 	}
 
 	/**
@@ -588,12 +407,9 @@ class TAAS_Loan_Inventory {
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only chooses what to show.
 		$package = isset( $_GET['package'] ) ? trim( sanitize_text_field( wp_unslash( $_GET['package'] ) ) ) : '';
-		$import  = isset( $_GET['view'] ) && 'import' === $_GET['view'];
 		// phpcs:enable
 		echo '<div class="wrap">';
-		if ( $import ) {
-			self::render_import();
-		} elseif ( '' !== $package ) {
+		if ( '' !== $package ) {
 			self::render_edit( $package );
 		} else {
 			self::render_list();
@@ -612,80 +428,6 @@ class TAAS_Loan_Inventory {
 	}
 
 	/**
-	 * Upload form and preview.
-	 */
-	private static function render_import() {
-		echo '<h1>' . esc_html__( 'Import inventory sheets', 'sharing-club' ) . '</h1>';
-		echo '<p><a href="' . esc_url( self::url() ) . '">&larr; ' . esc_html__( 'Back to Inventory Sheets', 'sharing-club' ) . '</a></p>';
-
-		$data = get_transient( self::key() );
-		if ( ! empty( $data['error'] ) ) {
-			delete_transient( self::key() );
-			self::notice( $data['error'], false );
-		}
-		echo '<p>' . esc_html__( 'Choose the Loan Program Master spreadsheet (.xlsx). The inventory tabs (P-1, P-2 and so on) are imported, and checked against the Telescopes, Eyepieces and Accessories tabs. The file is not kept on the website. You see a preview before anything changes.', 'sharing-club' ) . '</p>';
-		TAAS_Loan_Equipment::render_upload( self::UPLOAD );
-		if ( empty( $data['sheets'] ) ) {
-			return;
-		}
-
-		echo '<h2>' . esc_html__( 'Preview', 'sharing-club' ) . '</h2>';
-		TAAS_Loan_Equipment::render_lists( $data, array( 'warnings' => __( 'Please check', 'sharing-club' ) ) );
-		if ( $data['warnings'] ) {
-			echo '<p>' . esc_html__( 'Sheets are imported exactly as they are in the spreadsheet. You can correct them here afterwards.', 'sharing-club' ) . '</p>';
-		}
-		$sort = self::compare( $data['sheets'] );
-		if ( ! $sort['created'] && ! $sort['changed'] ) {
-			echo '<p><strong>' . esc_html__( 'Nothing to import: the sheets already match the spreadsheet.', 'sharing-club' ) . '</strong></p>';
-			return;
-		}
-
-		$current = self::all();
-		$titles  = self::titles();
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		echo '<input type="hidden" name="action" value="' . esc_attr( self::IMPORT ) . '">';
-		wp_nonce_field( self::IMPORT );
-		foreach ( array(
-			'created' => __( 'New sheets', 'sharing-club' ),
-			'changed' => __( 'Different on the website. Tick a sheet to replace it with the spreadsheet\'s version', 'sharing-club' ),
-		) as $key => $title ) {
-			if ( ! $sort[ $key ] ) {
-				continue;
-			}
-			echo '<h3>' . esc_html( $title . ' (' . count( $sort[ $key ] ) . ')' ) . '</h3>';
-			foreach ( $sort[ $key ] as $number => $items ) {
-				$lines = array_map( array( __CLASS__, 'line' ), $items );
-				$old   = isset( $current[ $number ] ) ? array_map( array( __CLASS__, 'line' ), $current[ $number ] ) : array();
-				$name  = isset( $titles[ $number ] ) ? $titles[ $number ] : $items[0]['description'];
-				echo '<div><label><input type="checkbox" name="sheets[]" value="' . esc_attr( $number ) . '"' . checked( 'created', $key, false ) . '> ';
-				/* translators: 1: package number, 2: package name. */
-				echo esc_html( sprintf( __( 'Package %1$s, %2$s', 'sharing-club' ), $number, $name ) ) . '</label>';
-				echo '<details style="margin-left:2em"><summary>' . esc_html( 'created' === $key ? __( 'Items', 'sharing-club' ) : __( 'Changes', 'sharing-club' ) ) . '</summary><ul>';
-				if ( 'created' === $key ) {
-					foreach ( $lines as $line ) {
-						echo '<li>' . esc_html( $line ) . '</li>';
-					}
-				} else {
-					$gone  = array_diff( $old, $lines );
-					$added = array_diff( $lines, $old );
-					foreach ( $gone as $line ) {
-						echo '<li><del>' . esc_html( $line ) . '</del></li>';
-					}
-					foreach ( $added as $line ) {
-						echo '<li><ins>' . esc_html( $line ) . '</ins></li>';
-					}
-					if ( ! $gone && ! $added ) {
-						echo '<li>' . esc_html__( 'Same items in another order', 'sharing-club' ) . '</li>';
-					}
-				}
-				echo '</ul></details></div>';
-			}
-		}
-		submit_button( __( 'Import', 'sharing-club' ) );
-		echo '</form>';
-	}
-
-	/**
 	 * All sheets, and telescope packages that don't have one yet.
 	 */
 	private static function render_list() {
@@ -694,19 +436,10 @@ class TAAS_Loan_Inventory {
 		if ( $sheets ) {
 			echo '<a class="page-title-action" target="_blank" href="' . esc_url( self::print_url() ) . '">' . esc_html__( 'Print all', 'sharing-club' ) . '</a> ';
 		}
-		echo '<a class="page-title-action" href="' . esc_url( self::url( array( 'view' => 'import' ) ) ) . '">' . esc_html__( 'Import spreadsheet', 'sharing-club' ) . '</a><hr class="wp-header-end">';
+		echo '<hr class="wp-header-end">';
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only shows a message.
-		if ( isset( $_GET['imported'] ) ) {
-			$failed = isset( $_GET['failed'] ) ? absint( $_GET['failed'] ) : 0;
-			/* translators: %d: number of sheets. */
-			$text = sprintf( _n( 'Import finished: %d sheet saved.', 'Import finished: %d sheets saved.', absint( $_GET['imported'] ), 'sharing-club' ), absint( $_GET['imported'] ) );
-			if ( $failed ) {
-				/* translators: %d: number of sheets. */
-				$text .= ' ' . sprintf( __( '%d could not be saved.', 'sharing-club' ), $failed );
-			}
-			self::notice( $text, ! $failed );
-		}
+
 		if ( isset( $_GET['heading'] ) ) {
 			self::notice( __( 'Text saved.', 'sharing-club' ) );
 		}
@@ -724,7 +457,7 @@ class TAAS_Loan_Inventory {
 		uksort( $rows, 'strnatcasecmp' );
 
 		if ( ! $rows ) {
-			echo '<p>' . esc_html__( 'Nothing here yet. Click Import spreadsheet, or type a Package Number below to create a sheet.', 'sharing-club' ) . '</p>';
+			echo '<p>' . esc_html__( 'Nothing here yet. Type a Package Number below to create a sheet.', 'sharing-club' ) . '</p>';
 		} else {
 			echo '<table class="widefat striped" style="max-width:800px"><thead><tr>';
 			foreach ( array( __( 'Package', 'sharing-club' ), __( 'Name', 'sharing-club' ), __( 'Items', 'sharing-club' ), __( 'Sheet', 'sharing-club' ) ) as $label ) {
@@ -944,56 +677,6 @@ class TAAS_Loan_Inventory {
 		}
 		echo "\n</body>\n</html>";
 		exit;
-	}
-
-	/* ------------------------------------------------------------------
-	 * WP-CLI
-	 * ------------------------------------------------------------------ */
-
-	/**
-	 * Import inventory sheets from the Loan Program Master spreadsheet.
-	 *
-	 * ## OPTIONS
-	 *
-	 * <file>
-	 * : Path of the .xlsx file.
-	 *
-	 * [--dry-run]
-	 * : Show what would happen without changing anything.
-	 *
-	 * [--replace]
-	 * : Also replace sheets that are different on the website.
-	 *
-	 * @param array $args       Positional arguments.
-	 * @param array $assoc_args Named arguments.
-	 */
-	public static function cli( $args, $assoc_args ) {
-		$data = self::read( $args[0] );
-		if ( is_wp_error( $data ) ) {
-			WP_CLI::error( $data->get_error_message() );
-		}
-		foreach ( $data['warnings'] as $line ) {
-			WP_CLI::warning( $line );
-		}
-		$sort    = self::compare( $data['sheets'] );
-		$replace = ! empty( $assoc_args['replace'] );
-		if ( empty( $assoc_args['dry-run'] ) ) {
-			foreach ( $sort['created'] + ( $replace ? $sort['changed'] : array() ) as $number => $items ) {
-				if ( ! self::set( $number, $items ) ) {
-					WP_CLI::error( sprintf( 'Package %s could not be saved.', $number ) );
-				}
-			}
-		}
-		WP_CLI::success(
-			sprintf(
-				'%s%d sheets added, %d %s, %d unchanged.',
-				empty( $assoc_args['dry-run'] ) ? '' : 'Dry run: ',
-				count( $sort['created'] ),
-				count( $sort['changed'] ),
-				$replace ? 'replaced' : 'different on the website and kept (use --replace)',
-				count( $sort['unchanged'] )
-			)
-		);
 	}
 }
 

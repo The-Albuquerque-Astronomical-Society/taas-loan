@@ -5,7 +5,7 @@ Plugin URI: https://github.com/The-Albuquerque-Astronomical-Society/taas-loan
 Update URI: false
 Description: Share books, dvd, tools, toys or any object with your community. Your users can easily lend, borrow and rate items and you know who borrowed what. Based on the Sharing Club plugin (https://wordpress.org/plugins/sharing-club/) by Manu Z. (netdelight).
 Author: Jim Fordice
-Version: 2.5.0
+Version: 2.6.0
 Requires at least: 7.1
 Requires PHP: 7.4
 Text Domain: sharing-club
@@ -83,7 +83,7 @@ function scwp_menu_icon() {
 
 /**
  * Put the TAAS Loan Program menu in a sensible order: everyday loan work
- * first, then the catalogue, then other plugins' items, then Import and the Manual.
+ * first, then the catalogue, then other plugins' items, then Archive and the Manual.
  *
  * Runs on the 'custom_menu_order' filter, which WordPress applies after every
  * plugin has added its menu items, so nothing gets added after we sort.
@@ -97,7 +97,7 @@ function scwp_sort_menu( $custom ) {
     if ( empty( $submenu[ $parent ] ) ) {
         return $custom;
     }
-    // Known items, in order. Anything else (other plugins) goes before Import.
+    // Known items, in order. Anything else (other plugins) goes before Archive.
     $order = array(
         'edit.php?post_type=shared_item'     => 10,
         'display_lending_table'              => 20,
@@ -108,7 +108,7 @@ function scwp_sort_menu( $custom ) {
         'taas-equipment'                     => 55,
         'taas-inventory'                     => 56,
         'taas-telescope-numbers'             => 57,
-        'taas-vri-import'                    => 90,
+        'taas-loan-archive'                  => 92,
         'taas_loan_manual'                   => 95,
     );
     $rows = array();
@@ -380,9 +380,6 @@ require_once plugin_dir_path( __FILE__ ) . 'access.php';
 // ADMIN OPTION PAGE
 require_once plugin_dir_path( __FILE__ ) . 'admin-options.php';
 
-// IMPORT FROM VIK RENT ITEMS
-require_once plugin_dir_path( __FILE__ ) . 'vri-import.php';
-
 // EQUIPMENT DATABASE
 require_once plugin_dir_path( __FILE__ ) . 'equipment.php';
 
@@ -418,6 +415,9 @@ require_once plugin_dir_path( __FILE__ ) . 'wait-list.php';
 
 // MANUAL PAGE
 require_once plugin_dir_path( __FILE__ ) . 'loan-manual.php';
+
+// EXPORT AND IMPORT ARCHIVES
+require_once plugin_dir_path( __FILE__ ) . 'archive.php';
 
 // DELETE ALL DATA
 require_once plugin_dir_path( __FILE__ ) . 'reset-data.php';

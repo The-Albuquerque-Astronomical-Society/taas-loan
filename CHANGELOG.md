@@ -4,6 +4,14 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-29
+
+- New **Archive** page: **Export** downloads everything in the loan program as one file (packages, categories, loans, wait lists, package history, equipment, inventory sheets, settings and, if wanted, pictures). **Import** replaces everything with an archive, and is only for administrators. If an import fails, the data stays as it was. Also `wp taas-loan export` and `wp taas-loan import`.
+- The **Equipment** lists can be edited: click an ID to change or delete it, or **Add equipment** to add a telescope, eyepiece or accessory.
+- **Package History** lines can be edited and deleted. The loans on the Lendings page aren't changed.
+- Removed importing from the Loan Program Master spreadsheet, on the Equipment, Package History, Telescope Numbers and Inventory Sheets pages, and the commands `import-equipment`, `import-history`, `import-telescopes` and `import-inventory`. What was imported before is kept.
+- Removed the Vik Rent Items **Import** page, its command `import-vri`, and the Vik Rent Items ID. Packages that used the ID as their Package Number keep the same number.
+
 ## [2.5.0] - 2026-12-29
 
 - Three new shortcodes, one page for each group: **`[taas_loan_members]`** (a member's own loans and the equipment to request), **`[taas_loan_non_members]`** (the equipment to browse, with Log in and Join TAAS buttons) and **`[taas_loan_manager]`** (links to every Loan Program menu item and the settings).

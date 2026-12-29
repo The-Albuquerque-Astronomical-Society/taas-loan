@@ -212,7 +212,7 @@ class TAAS_Loan_Access {
 			),
 			__( 'Setup', 'sharing-club' )     => array(
 				array( 'options-general.php?page=theme-settings', __( 'Settings', 'sharing-club' ), __( 'Emails, links and shortcodes', 'sharing-club' ) ),
-				array( $page . TAAS_VRI_Importer::PAGE, __( 'Import', 'sharing-club' ), __( 'Copy equipment from Vik Rent Items', 'sharing-club' ) ),
+				array( $page . TAAS_Loan_Archive::PAGE, __( 'Archive', 'sharing-club' ), __( 'Export all the data to a file', 'sharing-club' ) ),
 				array( $page . TAAS_Loan_Manual::PAGE, __( 'Manual', 'sharing-club' ), __( 'How to run the loan program', 'sharing-club' ) ),
 			),
 		);

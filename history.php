@@ -2,14 +2,13 @@
 /**
  * Package history: who had each package, and when.
  *
- * Filled two ways: past loans come from the Package Loans tab of the Loan Program
- * Master spreadsheet, and every checkout and return on the website is added as it happens.
+ * Every checkout and return on the website is added as it happens. Lines can be
+ * edited and deleted, which doesn't change the loan itself.
  *
- * Rows with a lending_id follow that loan on the Lendings page. Rows without one
- * belong to the spreadsheet, and importing it again updates them.
+ * Rows with a lending_id follow that loan on the Lendings page. Rows without one are
+ * older loans, from before the website kept track.
  *
  * Admin page: TAAS Loan Program > Package History
- * WP-CLI:     wp taas-loan import-history <file> [--dry-run] [--remove-missing]
  *
  * @package TAAS_Loan_Program
  */
@@ -19,23 +18,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Stores, imports and shows package history.
+ * Stores, shows and edits package history.
  */
 class TAAS_Loan_History {
 
 	/** Admin page slug. */
 	const PAGE = 'taas-package-history';
 
-	/** Form action and nonce names. */
-	const UPLOAD = 'taas_history_upload';
-	const IMPORT = 'taas_history_import';
+	/** Form actions and nonce names. */
+	const SAVE   = 'taas_history_save';
+	const DELETE = 'taas_history_delete';
+
+	/**
+	 * Comment meta on a loan whose line was changed by hand: 'edited' or 'deleted'.
+	 * Without it, the next change to the loan would undo that.
+	 */
+	const CHANGED_META = 'taas_loan_history';
 
 	/** Option with the version of the table on this site. */
 	const DB_OPTION  = 'taas_loan_history_db';
 	const DB_VERSION = '1';
-
-	/** Dates before this are typing mistakes: the loan program is newer. */
-	const FIRST_DATE = '2000-01-01';
 
 	/**
 	 * Register hooks.
@@ -44,14 +46,10 @@ class TAAS_Loan_History {
 		// Runs after an update too, not only on activation.
 		add_action( 'init', array( __CLASS__, 'create_table' ), 20 );
 		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ) );
-		add_action( 'admin_post_' . self::UPLOAD, array( __CLASS__, 'handle_upload' ) );
-		add_action( 'admin_post_' . self::IMPORT, array( __CLASS__, 'handle_import' ) );
+		add_action( 'admin_post_' . self::SAVE, array( __CLASS__, 'handle_save' ) );
+		add_action( 'admin_post_' . self::DELETE, array( __CLASS__, 'handle_delete' ) );
 		// WordPress deletes a package's loans this way when the package is deleted for good.
 		add_action( 'delete_comment', array( __CLASS__, 'loan_deleted' ) );
-
-		if ( defined( 'WP_CLI' ) && WP_CLI ) {
-			WP_CLI::add_command( 'taas-loan import-history', array( __CLASS__, 'cli' ) );
-		}
 	}
 
 	/* ------------------------------------------------------------------
@@ -139,6 +137,10 @@ class TAAS_Loan_History {
 	 */
 	public static function sync( $lending_id ) {
 		global $wpdb;
+		$changed = (string) get_comment_meta( $lending_id, self::CHANGED_META, true );
+		if ( 'deleted' === $changed ) {
+			return;
+		}
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery
 		$loan = $wpdb->get_row( $wpdb->prepare( "SELECT comment_post_ID AS post_id, user_id, comment_author AS author, comment_date AS lent, comment_date_gmt AS due FROM {$wpdb->comments} WHERE comment_ID = %d AND comment_type = 'lending'", $lending_id ) );
 		if ( ! $loan ) {
@@ -166,7 +168,7 @@ class TAAS_Loan_History {
 			if ( (int) $entry['lending_id'] === (int) $lending_id ) {
 				$old = $entry;
 			} elseif ( ! $entry['lending_id'] && ! $entry['to_date'] && '' !== $row['package'] && $entry['package'] === $row['package'] && self::same_name( $entry['name'], $row['name'] ) ) {
-				// The spreadsheet already says this member has it.
+				// A line without a loan already says this member has it.
 				$open = $entry;
 			}
 		}
@@ -183,6 +185,13 @@ class TAAS_Loan_History {
 				// First seen when already back. The day isn't recorded, so the due date is the best guess.
 				$row['to_date'] = max( $from, min( $due, $today ) );
 			}
+		}
+
+		if ( $old && 'edited' === $changed ) {
+			// Keep what was typed. Only the return still comes from the loan.
+			$row = array( 'to_date' => $row['to_date'] );
+			$wpdb->update( self::table(), $row, array( 'id' => (int) $old['id'] ) );
+			return;
 		}
 
 		$old = $old ? $old : $open;
@@ -230,326 +239,6 @@ class TAAS_Loan_History {
 	}
 
 	/* ------------------------------------------------------------------
-	 * Reading the spreadsheet
-	 * ------------------------------------------------------------------ */
-
-	/**
-	 * A date cell as YYYY-MM-DD.
-	 *
-	 * @param string $text Cell: a day number, or typed text like 7/16/2026.
-	 * @return string|null Null if it isn't a usable date.
-	 */
-	private static function parse_date( $text ) {
-		if ( is_numeric( $text ) ) {
-			// Excel counts days from 1899-12-30.
-			$date = $text > 0 && $text < 100000 ? new DateTimeImmutable( '1899-12-30 +' . (int) $text . ' days' ) : false;
-		} else {
-			$date = false;
-			foreach ( array( '!n/j/Y', '!n/j/y', '!Y-m-d' ) as $format ) {
-				$try = DateTimeImmutable::createFromFormat( $format, $text );
-				if ( $try && $try->format( substr( $format, 1 ) ) === $text ) {
-					$date = $try;
-				}
-			}
-		}
-		$date = $date ? $date->format( 'Y-m-d' ) : '';
-		return $date >= self::FIRST_DATE ? $date : null;
-	}
-
-	/**
-	 * Loans on the Package Loans tab.
-	 *
-	 * Each package starts with a "Package 1 - Name" line, then one line per loan:
-	 * From, To (empty while it's out) and Name.
-	 *
-	 * @param string $path Path of the .xlsx file.
-	 * @return array|WP_Error 'rows' and 'warnings'.
-	 */
-	public static function read( $path ) {
-		$tabs = TAAS_Loan_Equipment::read_tabs( $path, array( 'loans' => 'Package Loans' ) );
-		if ( is_wp_error( $tabs ) ) {
-			return $tabs;
-		}
-		$out     = array(
-			'rows'     => array(),
-			'warnings' => array(),
-		);
-		$package = null;
-		foreach ( $tabs['loans'] as $cells ) {
-			$cells += array(
-				'A' => '',
-				'B' => '',
-				'C' => '',
-			);
-			if ( preg_match( '/^Package\s+(\S+)\s*-\s*(.*)$/i', $cells['A'], $match ) ) {
-				$package = array( $match[1], sanitize_text_field( $match[2] ) );
-				continue;
-			}
-			$name = sanitize_text_field( $cells['C'] );
-			if ( ! $package || '' === $cells['A'] . $cells['B'] . $name ) {
-				continue;
-			}
-			/* translators: 1: package number, 2: borrower's name. */
-			$label = sprintf( __( 'Package %1$s, %2$s', 'sharing-club' ), $package[0], '' !== $name ? $name : __( 'no name', 'sharing-club' ) );
-			if ( '' === $name ) {
-				/* translators: %s: package and borrower. */
-				$out['warnings'][] = sprintf( __( '%s: left out, because there is no name.', 'sharing-club' ), $label );
-				continue;
-			}
-			$from = self::parse_date( $cells['A'] );
-			$to   = self::parse_date( $cells['B'] );
-			if ( '' !== $cells['B'] && ! $to ) {
-				// Without this it would look as if the package is still out.
-				/* translators: %s: package and borrower. */
-				$out['warnings'][] = sprintf( __( '%s: left out, because the To date is not a real date.', 'sharing-club' ), $label );
-				continue;
-			}
-			if ( ! $from ) {
-				/* translators: %s: package and borrower. */
-				$out['warnings'][] = sprintf( __( '%s: the From date is missing or not a real date, so it is left empty.', 'sharing-club' ), $label );
-			} elseif ( $to && $to < $from ) {
-				/* translators: 1: package and borrower, 2: from date, 3: to date. */
-				$out['warnings'][] = sprintf( __( '%1$s: the To date (%3$s) is before the From date (%2$s). Imported as it is.', 'sharing-club' ), $label, self::shown_date( $from ), self::shown_date( $to ) );
-			}
-			$out['rows'][] = array(
-				'package'   => $package[0],
-				'title'     => $package[1],
-				'from_date' => $from,
-				'to_date'   => $to,
-				'name'      => $name,
-			);
-		}
-		if ( ! $out['rows'] ) {
-			return new WP_Error( 'taas_history_empty', __( 'No loans were found on the Package Loans tab.', 'sharing-club' ) );
-		}
-		return $out;
-	}
-
-	/* ------------------------------------------------------------------
-	 * Importing
-	 * ------------------------------------------------------------------ */
-
-	/**
-	 * Match spreadsheet lines to history rows.
-	 *
-	 * @param array $rows    Rows from read().
-	 * @param array $current Rows from all().
-	 * @return array<int,int> Spreadsheet line => history row ID.
-	 */
-	private static function match( array $rows, array $current ) {
-		$rules = array(
-			// The very same loan.
-			static function ( $new, $old ) {
-				return $new['from_date'] === $old['from_date'] && self::same_name( $new['name'], $old['name'] );
-			},
-			// Same start, but the name was corrected or the member's account spells it differently.
-			static function ( $new, $old ) {
-				return $new['from_date'] && $new['from_date'] === $old['from_date'];
-			},
-			// Still out to the same member, but the website has another start date.
-			static function ( $new, $old ) {
-				return ! $new['to_date'] && ! $old['to_date'] && self::same_name( $new['name'], $old['name'] );
-			},
-		);
-		$found = array();
-		foreach ( $rules as $rule ) {
-			foreach ( $rows as $i => $new ) {
-				if ( isset( $found[ $i ] ) ) {
-					continue;
-				}
-				foreach ( $current as $id => $old ) {
-					if ( $new['package'] === $old['package'] && $rule( $new, $old ) ) {
-						$found[ $i ] = (int) $id;
-						unset( $current[ $id ] );
-						break;
-					}
-				}
-			}
-		}
-		return $found;
-	}
-
-	/**
-	 * Members by name. Names that more than one member has are left out.
-	 *
-	 * @return array<string,WP_User>
-	 */
-	private static function members() {
-		$found = array();
-		foreach ( get_users() as $user ) {
-			$keys = array( self::name_key( $user->display_name ), self::name_key( $user->first_name . $user->last_name ) );
-			foreach ( array_unique( array_filter( $keys ) ) as $key ) {
-				$found[ $key ] = isset( $found[ $key ] ) ? false : $user;
-			}
-		}
-		return array_filter( $found );
-	}
-
-	/**
-	 * Add the spreadsheet's loans to the history, and check out the ones that are still out.
-	 *
-	 * Loans the website already follows are never changed. No emails are sent.
-	 *
-	 * @param array $rows           Rows from read().
-	 * @param bool  $dry_run        Only report what would happen.
-	 * @param bool  $remove_missing Delete spreadsheet history that is no longer in $rows.
-	 * @return array<string,string[]> Report.
-	 */
-	public static function import( array $rows, $dry_run = false, $remove_missing = false ) {
-		global $wpdb;
-		$report  = array(
-			'created'   => array(),
-			'updated'   => array(),
-			'unchanged' => array(),
-			'out'       => array(),
-			'notes'     => array(),
-			'missing'   => array(),
-			'removed'   => array(),
-			'errors'    => array(),
-		);
-		$current = self::all();
-		$found   = self::match( $rows, $current );
-		$members = self::members();
-		$loans   = TAAS_Loan_Shortcodes::loans();
-		$units   = array();
-		foreach ( TAAS_Loan_Waitlist::packages() as $package ) {
-			$units[ trim( $package['number'] ) ] = $package['units'];
-		}
-
-		foreach ( $rows as $i => $row ) {
-			/* translators: 1: package number, 2: borrower's name, 3: from date, 4: to date. */
-			$line = sprintf( __( 'Package %1$s: %2$s, %3$s to %4$s', 'sharing-club' ), $row['package'], $row['name'], self::shown_date( $row['from_date'] ), $row['to_date'] ? self::shown_date( $row['to_date'] ) : __( 'now', 'sharing-club' ) );
-			$old  = isset( $found[ $i ] ) ? $current[ $found[ $i ] ] : null;
-
-			if ( $old && $old['lending_id'] ) {
-				$report['unchanged'][] = $line;
-				if ( $row['to_date'] && ! $old['to_date'] ) {
-					/* translators: %s: the loan. */
-					$report['notes'][] = sprintf( __( '%s: the website still has it as Checked Out. If it is back, mark it Returned on All packages.', 'sharing-club' ), $line );
-				}
-				continue;
-			}
-
-			// Still out: find a unit to check out.
-			$unit = 0;
-			if ( ! $row['to_date'] ) {
-				$busy = '';
-				foreach ( isset( $units[ $row['package'] ] ) ? $units[ $row['package'] ] : array() as $post_id ) {
-					$busy = isset( $loans[ $post_id ] ) ? $loans[ $post_id ]['status'] : 'in';
-					if ( 'in' === $busy ) {
-						$unit = $post_id;
-						break;
-					}
-				}
-				if ( ! $unit && 'out' === $busy ) {
-					/* translators: %s: the loan. */
-					$report['notes'][] = sprintf( __( '%s: left out, because the website has this package checked out to someone else, or to the same member under another name.', 'sharing-club' ), $line );
-					if ( $old ) {
-						$report['unchanged'][] = $line;
-					}
-					continue;
-				}
-				if ( ! $unit && '' === $busy ) {
-					/* translators: %s: the loan. */
-					$report['notes'][] = sprintf( __( '%s: added to the history only, because no package on the website has this number.', 'sharing-club' ), $line );
-				} elseif ( ! $unit ) {
-					/* translators: 1: the loan, 2: status, e.g. Requested. */
-					$report['notes'][] = sprintf( __( '%1$s: added to the history only, because the website shows this package as %2$s.', 'sharing-club' ), $line, TAAS_Loan_Shortcodes::status_label( $busy ) );
-				} elseif ( ! $row['from_date'] ) {
-					$unit = 0;
-					/* translators: %s: the loan. */
-					$report['notes'][] = sprintf( __( '%s: added to the history only, because it has no From date.', 'sharing-club' ), $line );
-				}
-			}
-
-			// phpcs:disable WordPress.DB.DirectDatabaseQuery
-			$id = $old ? (int) $old['id'] : 0;
-			if ( ! $old ) {
-				$ok = $dry_run || $wpdb->insert( self::table(), $row );
-				$id = $dry_run ? 0 : (int) $wpdb->insert_id;
-
-				$report[ $ok ? 'created' : 'errors' ][] = $line;
-			} elseif ( array_intersect_key( $old, $row ) != $row ) { // phpcs:ignore Universal.Operators.StrictComparisons -- ignores the order of the columns.
-				$ok = $dry_run || false !== $wpdb->update( self::table(), $row, array( 'id' => $id ) );
-
-				$report[ $ok ? 'updated' : 'errors' ][] = $line;
-			} else {
-				$ok                    = true;
-				$report['unchanged'][] = $line;
-			}
-			// phpcs:enable
-
-			if ( $unit && $ok ) {
-				$key  = self::name_key( $row['name'] );
-				$user = isset( $members[ $key ] ) ? $members[ $key ] : null;
-				if ( ! $dry_run && ! self::check_out( $unit, $row, $user, $id ) ) {
-					$report['errors'][] = $line;
-					continue;
-				}
-				$loans[ $unit ]  = array( 'status' => 'out' );
-				$report['out'][] = $line . ' – ' . ( $user
-					/* translators: %s: username. */
-					? sprintf( __( 'member account "%s"', 'sharing-club' ), $user->user_login )
-					: __( 'no member account with this name, so only the name is saved', 'sharing-club' ) );
-			}
-		}
-
-		foreach ( array_diff_key( $current, array_flip( $found ) ) as $id => $row ) {
-			if ( $row['lending_id'] ) {
-				continue;
-			}
-			/* translators: 1: package number, 2: borrower's name, 3: from date. */
-			$line = sprintf( __( 'Package %1$s: %2$s, from %3$s', 'sharing-club' ), $row['package'], $row['name'], self::shown_date( $row['from_date'] ) );
-			if ( ! $remove_missing ) {
-				$report['missing'][] = $line;
-				continue;
-			}
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			$ok = $dry_run || $wpdb->delete( self::table(), array( 'id' => (int) $id ) );
-
-			$report[ $ok ? 'removed' : 'errors' ][] = $line;
-		}
-		return $report;
-	}
-
-	/**
-	 * Add a checked-out loan for a history row, without emails.
-	 *
-	 * @param int          $post_id Unit.
-	 * @param array        $row     Spreadsheet row.
-	 * @param WP_User|null $user    Member, if one has this name.
-	 * @param int          $id      History row.
-	 * @return bool
-	 */
-	private static function check_out( $post_id, array $row, $user, $id ) {
-		global $wpdb;
-		$due = new DateTimeImmutable( $row['from_date'] . ' +' . TAAS_Loan_Checkout::DEFAULT_DAYS . ' days' );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery
-		$saved = $wpdb->insert(
-			$wpdb->comments,
-			array(
-				'comment_post_ID'      => (int) $post_id,
-				'user_id'              => $user ? $user->ID : 0,
-				'comment_type'         => 'lending',
-				'comment_author'       => $row['name'],
-				'comment_author_email' => $user ? $user->user_email : '',
-				'comment_content'      => '',
-				'comment_date'         => $row['from_date'] . ' 00:00:00',
-				'comment_date_gmt'     => $due->format( 'Y-m-d 23:59:59' ),
-				'comment_agent'        => __( 'Imported from the spreadsheet', 'sharing-club' ),
-			)
-		);
-		if ( ! $saved ) {
-			return false;
-		}
-		$lending_id = (int) $wpdb->insert_id;
-		$wpdb->update( self::table(), array( 'lending_id' => $lending_id ), array( 'id' => $id ) );
-		// phpcs:enable
-		TAAS_Loan_Shortcodes::set_state( $lending_id, 'out' );
-		return true;
-	}
-
-	/* ------------------------------------------------------------------
 	 * Admin page
 	 * ------------------------------------------------------------------ */
 
@@ -588,52 +277,6 @@ class TAAS_Loan_History {
 	}
 
 	/**
-	 * Where a user's preview or result is kept between pages.
-	 *
-	 * @param string $what 'preview' or 'result'.
-	 * @return string
-	 */
-	private static function key( $what ) {
-		return 'taas_history_' . $what . '_' . get_current_user_id();
-	}
-
-	/**
-	 * Read an uploaded spreadsheet and show the preview. The file itself is not kept.
-	 */
-	public static function handle_upload() {
-		TAAS_Loan_Equipment::check( self::UPLOAD );
-		$path = TAAS_Loan_Equipment::uploaded_file();
-		$data = is_wp_error( $path ) ? $path : self::read( $path );
-		if ( is_wp_error( $data ) ) {
-			$data = array( 'error' => $data->get_error_message() );
-		}
-		set_transient( self::key( 'preview' ), $data, HOUR_IN_SECONDS );
-		wp_safe_redirect( self::url( array( 'view' => 'import' ) ) );
-		exit;
-	}
-
-	/**
-	 * Import what the preview showed.
-	 */
-	public static function handle_import() {
-		TAAS_Loan_Equipment::check( self::IMPORT );
-		$data = get_transient( self::key( 'preview' ) );
-		if ( empty( $data['rows'] ) ) {
-			$data = array( 'error' => __( 'This preview was already imported or is more than an hour old. Choose the spreadsheet again to import it.', 'sharing-club' ) );
-			set_transient( self::key( 'preview' ), $data, HOUR_IN_SECONDS );
-			wp_safe_redirect( self::url( array( 'view' => 'import' ) ) );
-			exit;
-		}
-		// First, so a second click can't import it twice.
-		delete_transient( self::key( 'preview' ) );
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above.
-		$report = self::import( $data['rows'], false, ! empty( $_POST['remove_missing'] ) );
-		set_transient( self::key( 'result' ), $report, HOUR_IN_SECONDS );
-		wp_safe_redirect( self::url() );
-		exit;
-	}
-
-	/**
 	 * Show the Package History page.
 	 */
 	public static function render_page() {
@@ -642,86 +285,330 @@ class TAAS_Loan_History {
 		}
 		echo '<div class="wrap">';
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only chooses what to show.
-		if ( isset( $_GET['view'] ) && 'import' === $_GET['view'] ) {
-			self::render_import();
+		if ( isset( $_GET['view'] ) && 'edit' === $_GET['view'] ) {
+			self::render_edit();
 		} else {
 			self::render_list();
 		}
 		echo '</div>';
 	}
 
+	/* ------------------------------------------------------------------
+	 * Editing and deleting
+	 * ------------------------------------------------------------------ */
+
 	/**
-	 * Upload form and preview.
+	 * The package and borrower the list is narrowed down to, to go back to the same list.
+	 *
+	 * @return array<string,string> Without empty ones.
 	 */
-	private static function render_import() {
-		echo '<h1>' . esc_html__( 'Import package history', 'sharing-club' ) . '</h1>';
-		echo '<p><a href="' . esc_url( self::url() ) . '">&larr; ' . esc_html__( 'Back to Package History', 'sharing-club' ) . '</a></p>';
-
-		$data = get_transient( self::key( 'preview' ) );
-		if ( ! empty( $data['error'] ) ) {
-			delete_transient( self::key( 'preview' ) );
-			echo '<div class="notice notice-error"><p>' . esc_html( $data['error'] ) . '</p></div>';
+	private static function filters() {
+		$out = array();
+		foreach ( array( 'package', 'borrower' ) as $key ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only chooses what to show.
+			$out[ $key ] = isset( $_REQUEST[ $key ] ) && is_string( $_REQUEST[ $key ] ) ? sanitize_text_field( wp_unslash( $_REQUEST[ $key ] ) ) : '';
 		}
+		return array_filter( $out, 'strlen' );
+	}
 
-		echo '<p>' . esc_html__( 'Choose the Loan Program Master spreadsheet (.xlsx). Only the Package Loans tab is used, and the file is not kept on the website. A loan with an empty To date is checked out on the website too. No emails are sent. You see a preview before anything changes.', 'sharing-club' ) . '</p>';
-		TAAS_Loan_Equipment::render_upload( self::UPLOAD );
-
-		if ( empty( $data['rows'] ) ) {
-			return;
+	/**
+	 * Hidden fields that carry the filters through a form.
+	 */
+	private static function filter_fields() {
+		foreach ( self::filters() as $key => $value ) {
+			echo '<input type="hidden" name="' . esc_attr( $key ) . '" value="' . esc_attr( $value ) . '">';
 		}
+	}
 
-		$report = self::import( $data['rows'], true );
-		echo '<h2>' . esc_html__( 'Preview', 'sharing-club' ) . '</h2>';
-		TAAS_Loan_Equipment::render_lists(
-			array( 'check' => array_merge( $data['warnings'], $report['notes'] ) ) + $report,
-			array(
-				'check'     => __( 'Please check', 'sharing-club' ),
-				'out'       => __( 'Will be checked out on the website', 'sharing-club' ),
-				'created'   => __( 'Will be added to the history', 'sharing-club' ),
-				'updated'   => __( 'Will be updated', 'sharing-club' ),
-				'missing'   => __( 'Imported before, but no longer in the spreadsheet', 'sharing-club' ),
-				'unchanged' => __( 'Already up to date', 'sharing-club' ),
-			)
+	/**
+	 * Go to another view of this page.
+	 *
+	 * @param array $args Query arguments, besides the filters.
+	 */
+	private static function go( array $args ) {
+		wp_safe_redirect( self::url( $args + self::filters() ) );
+		exit;
+	}
+
+	/**
+	 * Where a form that couldn't be saved is kept for this user.
+	 *
+	 * @return string
+	 */
+	private static function form_key() {
+		return 'taas_history_form_' . get_current_user_id();
+	}
+
+	/**
+	 * Packages on the website that have a number.
+	 *
+	 * @return array<string,string> Number => title.
+	 */
+	private static function package_titles() {
+		$out = array();
+		foreach ( TAAS_Loan_Waitlist::packages() as $package ) {
+			if ( '' !== $package['number'] ) {
+				$out[ $package['number'] ] = (string) get_post_field( 'post_title', $package['units'][0], 'raw' );
+			}
+		}
+		uksort( $out, 'strnatcasecmp' );
+		return $out;
+	}
+
+	/**
+	 * Check a typed date.
+	 *
+	 * @param string $date Typed date.
+	 * @return bool Whether it's a real YYYY-MM-DD date.
+	 */
+	private static function is_date( $date ) {
+		return preg_match( '/^(\d{4})-(\d\d)-(\d\d)$/', $date, $m ) && (int) $m[1] >= 1900 && checkdate( (int) $m[2], (int) $m[3], (int) $m[1] );
+	}
+
+	/**
+	 * Remember on the loan that its line was changed by hand.
+	 *
+	 * @param array  $entry History line.
+	 * @param string $what  'edited' or 'deleted'.
+	 */
+	private static function mark( array $entry, $what ) {
+		if ( $entry['lending_id'] && get_comment( (int) $entry['lending_id'] ) ) {
+			update_comment_meta( (int) $entry['lending_id'], self::CHANGED_META, $what );
+		}
+	}
+
+	/**
+	 * Save an edited line.
+	 */
+	public static function handle_save() {
+		TAAS_Loan_Equipment::check( self::SAVE );
+		global $wpdb;
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- checked above.
+		$id    = isset( $_POST['entry'] ) ? absint( $_POST['entry'] ) : 0;
+		$typed = isset( $_POST['history'] ) ? array_map( 'sanitize_text_field', wp_unslash( (array) $_POST['history'] ) ) : array();
+		// phpcs:enable
+		$typed += array(
+			'package' => '',
+			'name'    => '',
+			'from'    => '',
 		);
+		$all    = self::all();
+		if ( ! isset( $all[ $id ] ) ) {
+			self::go( array( 'done' => 'gone' ) );
+		}
+		$old    = $all[ $id ];
+		$errors = array();
+		$row    = array(
+			'package'   => $old['package'],
+			'title'     => $old['title'],
+			'from_date' => '' !== $typed['from'] ? $typed['from'] : null,
+			'to_date'   => $old['to_date'],
+			'name'      => $typed['name'],
+		);
+		// Empty means the package it already had.
+		$titles = self::package_titles();
+		if ( '' !== $typed['package'] && isset( $titles[ $typed['package'] ] ) ) {
+			$row['package'] = $typed['package'];
+			$row['title']   = $titles[ $typed['package'] ];
+		} elseif ( '' !== $typed['package'] ) {
+			$errors[] = __( 'That package is no longer on the website.', 'sharing-club' );
+		}
+		// While a loan is out, only the loan says when it comes back.
+		if ( isset( $typed['to'] ) && ( $old['to_date'] || ! $old['lending_id'] ) ) {
+			$row['to_date'] = '' !== $typed['to'] ? $typed['to'] : null;
+		}
 
-		if ( ! $report['created'] && ! $report['updated'] && ! $report['missing'] && ! $report['out'] ) {
-			echo '<p><strong>' . esc_html__( 'Nothing to import: the history already has everything in the spreadsheet.', 'sharing-club' ) . '</strong></p>';
+		if ( '' === $row['name'] ) {
+			$errors[] = __( 'Type the borrower\'s name.', 'sharing-club' );
+		} elseif ( mb_strlen( $row['name'] ) > 255 ) {
+			$errors[] = __( 'The borrower\'s name is too long.', 'sharing-club' );
+		}
+		$dates = array(
+			'from_date' => __( 'From', 'sharing-club' ),
+			'to_date'   => __( 'To', 'sharing-club' ),
+		);
+		$valid = true;
+		foreach ( $dates as $column => $label ) {
+			if ( $row[ $column ] === $old[ $column ] ) {
+				continue;
+			}
+			if ( null === $row[ $column ] ) {
+				if ( $old['lending_id'] ) {
+					/* translators: %s: From or To. */
+					$errors[] = sprintf( __( '%s needs a date.', 'sharing-club' ), $label );
+				}
+			} elseif ( ! self::is_date( $row[ $column ] ) ) {
+				$valid = false;
+				/* translators: %s: From or To. */
+				$errors[] = sprintf( __( '%s is not a date.', 'sharing-club' ), $label );
+			} elseif ( $row[ $column ] > current_time( 'Y-m-d' ) ) {
+				/* translators: %s: From or To. */
+				$errors[] = sprintf( __( '%s can\'t be in the future.', 'sharing-club' ), $label );
+			}
+		}
+		if ( $valid && $row['from_date'] && $row['to_date'] && $row['to_date'] < $row['from_date'] ) {
+			$errors[] = __( 'To can\'t be before From.', 'sharing-club' );
+		}
+
+		if ( ! $errors && array_intersect_key( $old, $row ) != $row ) { // phpcs:ignore Universal.Operators.StrictComparisons -- the order of the columns doesn't matter.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			if ( false === $wpdb->update( self::table(), $row, array( 'id' => $id ) ) ) {
+				$errors[] = __( 'Could not save. Please try again.', 'sharing-club' );
+			} else {
+				self::mark( $old, 'edited' );
+			}
+		}
+		if ( $errors ) {
+			// Show the form again with what was typed.
+			set_transient( self::form_key(), compact( 'id', 'typed', 'errors' ), 5 * MINUTE_IN_SECONDS );
+			self::go(
+				array(
+					'view'  => 'edit',
+					'entry' => (string) $id,
+				)
+			);
+		}
+		self::go( array( 'done' => 'saved' ) );
+	}
+
+	/**
+	 * Delete a line.
+	 */
+	public static function handle_delete() {
+		TAAS_Loan_Equipment::check( self::DELETE );
+		global $wpdb;
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above.
+		$id  = isset( $_POST['entry'] ) ? absint( $_POST['entry'] ) : 0;
+		$all = self::all();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		if ( ! isset( $all[ $id ] ) || ! $wpdb->delete( self::table(), array( 'id' => $id ) ) ) {
+			self::go( array( 'done' => 'gone' ) );
+		}
+		self::mark( $all[ $id ], 'deleted' );
+		self::go( array( 'done' => 'deleted' ) );
+	}
+
+	/**
+	 * Print a Delete button. It belongs to the form from render_delete_form().
+	 *
+	 * @param array  $row   History line.
+	 * @param string $css   Button classes.
+	 */
+	private static function delete_button( array $row, $css ) {
+		$name = '' !== $row['name'] ? $row['name'] : '—';
+		/* translators: 1: borrower, 2: package name. */
+		$confirm = sprintf( __( 'Delete this line (%1$s, %2$s) from the history? This can\'t be undone.', 'sharing-club' ), $name, $row['title'] );
+		if ( $row['lending_id'] ) {
+			$confirm .= ' ' . __( 'The loan on the Lendings page is not changed.', 'sharing-club' );
+		}
+		echo '<button type="submit" form="taas-history-delete" name="entry" value="' . (int) $row['id'] . '" class="' . esc_attr( $css ) . '" onclick="return confirm(' . esc_attr( wp_json_encode( $confirm ) ) . ')">' . esc_html__( 'Delete', 'sharing-club' );
+		/* translators: %s: borrower. Read out by screen readers after "Delete" or "Edit". */
+		echo '<span class="screen-reader-text"> ' . esc_html( sprintf( __( 'line for %s', 'sharing-club' ), $name ) ) . '</span></button>';
+	}
+
+	/**
+	 * Print the form the Delete buttons belong to.
+	 */
+	private static function render_delete_form() {
+		echo '<form method="post" id="taas-history-delete" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="' . esc_attr( self::DELETE ) . '">';
+		wp_nonce_field( self::DELETE );
+		self::filter_fields();
+		echo '</form>';
+	}
+
+	/**
+	 * Form to edit a line.
+	 */
+	private static function render_edit() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only chooses what to show.
+		$id   = isset( $_GET['entry'] ) ? absint( $_GET['entry'] ) : 0;
+		$all  = self::all();
+		$back = '<p><a href="' . esc_url( self::url( self::filters() ) ) . '">&larr; ' . esc_html__( 'Back to Package History', 'sharing-club' ) . '</a></p>';
+		echo '<h1>' . esc_html__( 'Edit package history', 'sharing-club' ) . '</h1>';
+		if ( ! isset( $all[ $id ] ) ) {
+			echo '<p>' . esc_html__( 'This line is no longer in the history.', 'sharing-club' ) . '</p>' . $back; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
 			return;
 		}
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		echo '<input type="hidden" name="action" value="' . esc_attr( self::IMPORT ) . '">';
-		wp_nonce_field( self::IMPORT );
-		if ( $report['missing'] ) {
-			echo '<p><label><input type="checkbox" name="remove_missing" value="1"> ';
-			echo esc_html__( 'Also delete the history that is no longer in the spreadsheet', 'sharing-club' ) . '</label></p>';
+		$row    = $all[ $id ];
+		$values = array(
+			'package' => '',
+			'name'    => $row['name'],
+			'from'    => (string) $row['from_date'],
+			'to'      => (string) $row['to_date'],
+		);
+		$form   = get_transient( self::form_key() );
+		if ( $form ) {
+			delete_transient( self::form_key() );
+			if ( $form['id'] === $id ) {
+				$values = $form['typed'] + $values;
+				echo '<div class="notice notice-error"><p>' . implode( '<br>', array_map( 'esc_html', $form['errors'] ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped with esc_html.
+			}
 		}
-		submit_button( __( 'Import', 'sharing-club' ) );
-		echo '</form>';
+		echo $back; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+		if ( $row['lending_id'] ) {
+			echo '<p>' . esc_html__( 'This only changes the history. The loan on the Lendings page stays as it is, and later changes to it no longer change this line, except for its return.', 'sharing-club' ) . '</p>';
+		}
+
+		$titles = self::package_titles();
+		$same   = isset( $titles[ $row['package'] ] ) ? $titles[ $row['package'] ] : $row['title'];
+		unset( $titles[ $row['package'] ] );
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="' . esc_attr( self::SAVE ) . '"><input type="hidden" name="entry" value="' . (int) $id . '">';
+		wp_nonce_field( self::SAVE );
+		self::filter_fields();
+		echo '<table class="form-table" role="presentation">';
+		echo '<tr><th scope="row"><label for="taas-history-package">' . esc_html__( 'Package', 'sharing-club' ) . '</label></th><td><select id="taas-history-package" name="history[package]">';
+		echo '<option value="">' . esc_html( '' !== $row['package'] ? $row['package'] . ' – ' . $same : $same ) . '</option>';
+		foreach ( $titles as $number => $title ) {
+			echo '<option value="' . esc_attr( $number ) . '"' . selected( (string) $number, $values['package'], false ) . '>' . esc_html( $number . ' – ' . $title ) . '</option>';
+		}
+		echo '</select></td></tr>';
+		echo '<tr><th scope="row"><label for="taas-history-name">' . esc_html__( 'Borrower', 'sharing-club' ) . '</label></th><td><input type="text" id="taas-history-name" name="history[name]" value="' . esc_attr( $values['name'] ) . '" class="regular-text" maxlength="255" required></td></tr>';
+		echo '<tr><th scope="row"><label for="taas-history-from">' . esc_html__( 'From', 'sharing-club' ) . '</label></th><td><input type="date" id="taas-history-from" name="history[from]" value="' . esc_attr( $values['from'] ) . '"' . ( $row['lending_id'] ? ' required' : '' ) . '></td></tr>';
+		echo '<tr><th scope="row"><label for="taas-history-to">' . esc_html__( 'To', 'sharing-club' ) . '</label></th><td>';
+		if ( $row['lending_id'] && ! $row['to_date'] ) {
+			echo '<strong>' . esc_html__( 'Checked Out', 'sharing-club' ) . '</strong><p class="description">' . esc_html__( 'Filled in when the loan is marked returned on the Lendings page.', 'sharing-club' ) . '</p>';
+		} else {
+			echo '<input type="date" id="taas-history-to" name="history[to]" value="' . esc_attr( $values['to'] ) . '"' . ( $row['lending_id'] ? ' required' : ' aria-describedby="taas-history-to-note"' ) . '>';
+			if ( ! $row['lending_id'] ) {
+				echo '<p class="description" id="taas-history-to-note">' . esc_html__( 'Empty means it\'s still checked out.', 'sharing-club' ) . '</p>';
+			}
+		}
+		echo '</td></tr></table><p class="submit">';
+		submit_button( __( 'Save', 'sharing-club' ), 'primary', 'submit', false );
+		echo ' ';
+		self::delete_button( $row, 'button delete' );
+		echo '</p></form>';
+		self::render_delete_form();
+	}
+
+	/**
+	 * Say what a form did.
+	 */
+	private static function render_done() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only shows a message.
+		$done     = isset( $_GET['done'] ) ? sanitize_key( $_GET['done'] ) : '';
+		$messages = array(
+			'saved'   => __( 'History saved.', 'sharing-club' ),
+			'deleted' => __( 'Line deleted from the history.', 'sharing-club' ),
+			'gone'    => __( 'That line is no longer in the history, so nothing was changed.', 'sharing-club' ),
+		);
+		if ( isset( $messages[ $done ] ) ) {
+			echo '<div class="notice notice-' . ( 'gone' === $done ? 'error' : 'success' ) . ' is-dismissible"><p>' . esc_html( $messages[ $done ] ) . '</p></div>';
+		}
 	}
 
 	/**
 	 * The history, grouped by package, newest loan first.
 	 */
 	private static function render_list() {
-		echo '<h1 class="wp-heading-inline">' . esc_html__( 'Package History', 'sharing-club' ) . '</h1> ';
-		echo '<a class="page-title-action" href="' . esc_url( self::url( array( 'view' => 'import' ) ) ) . '">' . esc_html__( 'Import spreadsheet', 'sharing-club' ) . '</a><hr class="wp-header-end">';
+		echo '<h1>' . esc_html__( 'Package History', 'sharing-club' ) . '</h1>';
+		self::render_done();
 
-		$result = get_transient( self::key( 'result' ) );
-		if ( $result ) {
-			delete_transient( self::key( 'result' ) );
-			/* translators: 1: number added, 2: number updated, 3: number deleted, 4: number checked out. */
-			$message = sprintf( __( 'Import finished: %1$d added, %2$d updated, %3$d deleted, %4$d checked out.', 'sharing-club' ), count( $result['created'] ), count( $result['updated'] ), count( $result['removed'] ), count( $result['out'] ) );
-			echo '<div class="notice notice-' . ( $result['errors'] ? 'error' : 'success' ) . '"><p>' . esc_html( $message ) . '</p>';
-			TAAS_Loan_Equipment::render_lists( $result, array( 'errors' => __( 'Could not be saved', 'sharing-club' ) ) );
-			echo '</div>';
-		}
+		$filters = self::filters();
+		$chosen  = isset( $filters['package'] ) ? $filters['package'] : '';
+		$search  = isset( $filters['borrower'] ) ? $filters['borrower'] : '';
 
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only chooses what to show.
-		$chosen = isset( $_GET['package'] ) ? sanitize_text_field( wp_unslash( $_GET['package'] ) ) : '';
-		$search = isset( $_GET['borrower'] ) ? sanitize_text_field( wp_unslash( $_GET['borrower'] ) ) : '';
-		// phpcs:enable
-
-		// The website's name for each package wins over the one in the spreadsheet.
+		// The website's name for each package wins over the one saved with the loan.
 		$titles = array();
 		$links  = array();
 		foreach ( TAAS_Loan_Waitlist::packages() as $package ) {
@@ -746,10 +633,15 @@ class TAAS_Loan_History {
 		uksort( $groups, 'strnatcasecmp' );
 
 		if ( ! $groups ) {
-			echo '<p>' . esc_html__( 'Nothing here yet. Loans are added as packages are checked out. Click Import spreadsheet to add past ones.', 'sharing-club' ) . '</p>';
+			echo '<p>' . esc_html__( 'Nothing here yet. Loans are added as packages are checked out.', 'sharing-club' ) . '</p>';
 			return;
 		}
+		if ( ! isset( $groups[ $chosen ] ) ) {
+			// Its last line was just deleted or moved to another package.
+			$chosen = '';
+		}
 
+		self::render_delete_form();
 		echo '<form method="get"><input type="hidden" name="post_type" value="shared_item"><input type="hidden" name="page" value="' . esc_attr( self::PAGE ) . '"><p>';
 		echo '<select name="package" aria-label="' . esc_attr__( 'Package', 'sharing-club' ) . '"><option value="">' . esc_html__( 'All packages', 'sharing-club' ) . '</option>';
 		foreach ( $groups as $key => $group ) {
@@ -783,7 +675,7 @@ class TAAS_Loan_History {
 			);
 			echo '<h2>' . ( $group['link'] ? '<a href="' . esc_url( $group['link'] ) . '">' . esc_html( $group['label'] ) . '</a>' : esc_html( $group['label'] ) ) . '</h2>';
 			echo '<table class="widefat striped" style="max-width:800px;table-layout:fixed"><thead><tr>';
-			foreach ( array( __( 'Borrower', 'sharing-club' ), __( 'From', 'sharing-club' ), __( 'To', 'sharing-club' ), __( 'Days', 'sharing-club' ) ) as $label ) {
+			foreach ( array( __( 'Borrower', 'sharing-club' ), __( 'From', 'sharing-club' ), __( 'To', 'sharing-club' ), __( 'Days', 'sharing-club' ), __( 'Actions', 'sharing-club' ) ) as $label ) {
 				echo '<th scope="col">' . esc_html( $label ) . '</th>';
 			}
 			echo '</tr></thead><tbody>';
@@ -799,63 +691,22 @@ class TAAS_Loan_History {
 				} else {
 					echo '<strong>' . esc_html__( 'Checked Out', 'sharing-club' ) . '</strong>';
 				}
-				echo '</td><td>' . esc_html( $days ) . '</td></tr>';
+				echo '</td><td>' . esc_html( $days ) . '</td><td>';
+				$edit = array(
+					'view'  => 'edit',
+					'entry' => (string) $row['id'],
+				);
+				echo '<a href="' . esc_url( self::url( $edit + $filters ) ) . '">' . esc_html__( 'Edit', 'sharing-club' );
+				/* translators: %s: borrower. Read out by screen readers after "Delete" or "Edit". */
+				echo '<span class="screen-reader-text"> ' . esc_html( sprintf( __( 'line for %s', 'sharing-club' ), '' !== $row['name'] ? $row['name'] : '—' ) ) . '</span></a> | ';
+				self::delete_button( $row, 'button-link button-link-delete' );
+				echo '</td></tr>';
 			}
 			echo '</tbody></table>';
 		}
 		if ( ! $shown ) {
 			echo '<p>' . esc_html__( 'No loans match.', 'sharing-club' ) . '</p>';
 		}
-	}
-
-	/* ------------------------------------------------------------------
-	 * WP-CLI
-	 * ------------------------------------------------------------------ */
-
-	/**
-	 * Import package history from the Loan Program Master spreadsheet.
-	 *
-	 * ## OPTIONS
-	 *
-	 * <file>
-	 * : Path of the .xlsx file.
-	 *
-	 * [--dry-run]
-	 * : Show what would happen without changing anything.
-	 *
-	 * [--remove-missing]
-	 * : Delete imported history that is no longer in the spreadsheet.
-	 *
-	 * @param array $args       Positional arguments.
-	 * @param array $assoc_args Named arguments.
-	 */
-	public static function cli( $args, $assoc_args ) {
-		$data = self::read( $args[0] );
-		if ( is_wp_error( $data ) ) {
-			WP_CLI::error( $data->get_error_message() );
-		}
-		$dry_run = ! empty( $assoc_args['dry-run'] );
-		$report  = self::import( $data['rows'], $dry_run, ! empty( $assoc_args['remove-missing'] ) );
-		foreach ( array( 'created', 'updated', 'out', 'missing', 'removed' ) as $key ) {
-			foreach ( $report[ $key ] as $line ) {
-				WP_CLI::log( sprintf( '[%s] %s', $key, $line ) );
-			}
-		}
-		foreach ( array_merge( $data['warnings'], $report['notes'], $report['errors'] ) as $line ) {
-			WP_CLI::warning( $line );
-		}
-		$summary = sprintf(
-			'%d added, %d updated, %d unchanged, %d deleted, %d checked out.',
-			count( $report['created'] ),
-			count( $report['updated'] ),
-			count( $report['unchanged'] ),
-			count( $report['removed'] ),
-			count( $report['out'] )
-		);
-		if ( $report['errors'] ) {
-			WP_CLI::error( $summary );
-		}
-		WP_CLI::success( ( $dry_run ? 'Dry run: ' : '' ) . $summary );
 	}
 }
 

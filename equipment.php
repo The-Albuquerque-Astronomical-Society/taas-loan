@@ -2,12 +2,10 @@
 /**
  * Equipment database.
  *
- * One row for each telescope, eyepiece and accessory TAAS owns, filled from the
- * Telescopes, Eyepieces and Accessories tabs of the Loan Program Master spreadsheet.
- * Packages (what members borrow) are separate and are not changed by the import.
+ * One row for each telescope, eyepiece and accessory TAAS owns. Packages (what members
+ * borrow) are separate; a Package Number says which one a piece of equipment is in.
  *
  * Admin page: TAAS Loan Program > Equipment
- * WP-CLI:     wp taas-loan import-equipment <file> [--dry-run] [--remove-missing]
  *
  * @package TAAS_Loan_Program
  */
@@ -17,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Stores, imports and lists equipment.
+ * Stores, lists and edits equipment.
  */
 class TAAS_Loan_Equipment {
 
@@ -25,15 +23,12 @@ class TAAS_Loan_Equipment {
 	const PAGE = 'taas-equipment';
 
 	/** Form action and nonce names. */
-	const UPLOAD = 'taas_equipment_upload';
-	const IMPORT = 'taas_equipment_import';
+	const SAVE   = 'taas_equipment_save';
+	const DELETE = 'taas_equipment_delete';
 
 	/** Option with the version of the table on this site. */
 	const DB_OPTION  = 'taas_loan_equipment_db';
 	const DB_VERSION = '1';
-
-	/** Largest file read out of the spreadsheet, unpacked. */
-	const MAX_BYTES = 52428800;
 
 	/**
 	 * Register hooks.
@@ -43,12 +38,8 @@ class TAAS_Loan_Equipment {
 		add_action( 'init', array( __CLASS__, 'create_table' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'add_menu' ) );
 		add_action( 'add_meta_boxes_shared_item', array( __CLASS__, 'add_box' ) );
-		add_action( 'admin_post_' . self::UPLOAD, array( __CLASS__, 'handle_upload' ) );
-		add_action( 'admin_post_' . self::IMPORT, array( __CLASS__, 'handle_import' ) );
-
-		if ( defined( 'WP_CLI' ) && WP_CLI ) {
-			WP_CLI::add_command( 'taas-loan import-equipment', array( __CLASS__, 'cli' ) );
-		}
+		add_action( 'admin_post_' . self::SAVE, array( __CLASS__, 'handle_save' ) );
+		add_action( 'admin_post_' . self::DELETE, array( __CLASS__, 'handle_delete' ) );
 	}
 
 	/* ------------------------------------------------------------------
@@ -182,13 +173,15 @@ class TAAS_Loan_Equipment {
 			foreach ( $rows as $row ) {
 				echo '<tr>';
 				foreach ( array_keys( $labels ) as $column ) {
-					echo '<td>' . esc_html( 'value' === $column ? self::money( $row['value'] ) : self::shown( $row[ $column ] ) ) . '</td>';
+					echo '<td>';
+					self::render_cell( $row, $column );
+					echo '</td>';
 				}
 				echo '</tr>';
 			}
 			echo '</tbody></table>';
 		}
-		echo '<p class="description">' . esc_html__( 'Comes from the spreadsheet. To change it, edit the spreadsheet and import it again.', 'sharing-club' ) . ' <a href="' . esc_url( self::url() ) . '">' . esc_html__( 'Equipment', 'sharing-club' ) . '</a></p>';
+		echo '<p class="description">' . esc_html__( 'Click an ID to edit it. To add equipment, or see all of it, go to', 'sharing-club' ) . ' <a href="' . esc_url( self::url() ) . '">' . esc_html__( 'Equipment', 'sharing-club' ) . '</a></p>';
 	}
 
 	/**
@@ -201,45 +194,6 @@ class TAAS_Loan_Equipment {
 		$table = self::table();
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is built from $wpdb->prefix.
 		return (int) $wpdb->query( "DELETE FROM `{$table}`" );
-	}
-
-	/**
-	 * The spreadsheet tabs: type => tab name.
-	 *
-	 * @return array<string,string>
-	 */
-	private static function tabs() {
-		return array(
-			'telescope' => 'Telescopes',
-			'eyepiece'  => 'Eyepieces',
-			'accessory' => 'Accessories',
-		);
-	}
-
-	/**
-	 * Columns of a tab: database column => spreadsheet headings it can have.
-	 *
-	 * @param string $type Equipment type.
-	 * @return array<string,string[]>
-	 */
-	private static function headings( $type ) {
-		$columns = array(
-			'equipment_id' => array( 'ID' ),
-			'description'  => array( 'Description' ),
-			'package'      => array( 'Package', 'Package or Location' ),
-			'value'        => array( 'Value' ),
-		);
-		if ( 'telescope' === $type ) {
-			$columns += array(
-				'aperture_in'  => array( 'Aperture (In)' ),
-				'aperture_mm'  => array( 'Aperture (mm)' ),
-				'focal_length' => array( 'F. L. (mm)' ),
-				'focal_ratio'  => array( 'f' ),
-				'focuser'      => array( 'Focuser' ),
-			);
-		}
-		$columns['comment'] = array( 'Comment' );
-		return $columns;
 	}
 
 	/**
@@ -258,7 +212,7 @@ class TAAS_Loan_Equipment {
 	}
 
 	/**
-	 * Column names shown on the Equipment page.
+	 * Columns of a type, with the names shown on the Equipment page.
 	 *
 	 * @param string $type Equipment type.
 	 * @return array<string,string>
@@ -276,292 +230,10 @@ class TAAS_Loan_Equipment {
 			'focuser'      => __( 'Focuser', 'sharing-club' ),
 			'comment'      => __( 'Comment', 'sharing-club' ),
 		);
-		return array_intersect_key( $labels, self::headings( $type ) );
-	}
-
-	/* ------------------------------------------------------------------
-	 * Reading the spreadsheet
-	 * ------------------------------------------------------------------ */
-
-	/**
-	 * Read one XML file out of the spreadsheet.
-	 *
-	 * @param ZipArchive $zip  Open spreadsheet.
-	 * @param string     $name File inside it.
-	 * @return SimpleXMLElement|null
-	 */
-	private static function xml( ZipArchive $zip, $name ) {
-		$stat = $zip->statName( $name );
-		if ( ! $stat || $stat['size'] > self::MAX_BYTES ) {
-			return null;
+		if ( 'telescope' !== $type ) {
+			unset( $labels['aperture_in'], $labels['aperture_mm'], $labels['focal_length'], $labels['focal_ratio'], $labels['focuser'] );
 		}
-		$text = $zip->getFromName( $name );
-		// Real spreadsheets never declare a document type.
-		if ( ! $text || false !== stripos( $text, '<!DOCTYPE' ) ) {
-			return null;
-		}
-		$before = libxml_use_internal_errors( true );
-		$xml    = simplexml_load_string( $text, 'SimpleXMLElement', LIBXML_NONET );
-		libxml_clear_errors();
-		libxml_use_internal_errors( $before );
-		return $xml ? $xml : null;
-	}
-
-	/**
-	 * Text of a shared or inline string, which can be split into formatted runs.
-	 *
-	 * @param SimpleXMLElement $node String element.
-	 * @return string
-	 */
-	private static function text( SimpleXMLElement $node ) {
-		$text = (string) $node->t;
-		foreach ( $node->r as $run ) {
-			$text .= (string) $run->t;
-		}
-		return $text;
-	}
-
-	/**
-	 * Names of all tabs.
-	 *
-	 * @param string $path Path of the .xlsx file.
-	 * @return string[]|WP_Error
-	 */
-	public static function tab_names( $path ) {
-		$checked = self::read_tabs( $path, array() );
-		if ( is_wp_error( $checked ) ) {
-			return $checked;
-		}
-		$zip = new ZipArchive();
-		$zip->open( $path );
-		$book = self::xml( $zip, 'xl/workbook.xml' );
-		$zip->close();
-		$out = array();
-		foreach ( $book->sheets->sheet as $sheet ) {
-			$out[] = trim( (string) $sheet['name'] );
-		}
-		return $out;
-	}
-
-	/**
-	 * Cells of some tabs. The other tabs are not read.
-	 *
-	 * @param string               $path Path of the .xlsx file.
-	 * @param array<string,string> $tabs Key => tab name.
-	 * @return array|WP_Error Key => rows, each column letter => text.
-	 */
-	public static function read_tabs( $path, array $tabs ) {
-		$unreadable = new WP_Error( 'taas_equipment_file', __( 'This file could not be read. Save it as an Excel workbook (.xlsx) and try again.', 'sharing-club' ) );
-		if ( ! class_exists( 'ZipArchive' ) || ! function_exists( 'simplexml_load_string' ) ) {
-			return new WP_Error( 'taas_equipment_zip', __( 'This server cannot read spreadsheets. Ask your web host to turn on the PHP "zip" and "simplexml" extensions.', 'sharing-club' ) );
-		}
-		$zip = new ZipArchive();
-		if ( true !== $zip->open( $path ) ) {
-			return $unreadable;
-		}
-		$book  = self::xml( $zip, 'xl/workbook.xml' );
-		$links = self::xml( $zip, 'xl/_rels/workbook.xml.rels' );
-		if ( ! $book || ! $links ) {
-			$zip->close();
-			return $unreadable;
-		}
-
-		$targets = array();
-		foreach ( $links->Relationship as $link ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
-			$target                         = (string) $link['Target'];
-			$targets[ (string) $link['Id'] ] = '/' === substr( $target, 0, 1 ) ? substr( $target, 1 ) : 'xl/' . $target;
-		}
-		$files = array();
-		foreach ( $book->sheets->sheet as $sheet ) {
-			$id = (string) $sheet->attributes( 'r', true )->id;
-			if ( isset( $targets[ $id ] ) ) {
-				$files[ strtolower( trim( (string) $sheet['name'] ) ) ] = $targets[ $id ];
-			}
-		}
-
-		$strings = array();
-		$shared  = self::xml( $zip, 'xl/sharedStrings.xml' );
-		if ( $shared ) {
-			foreach ( $shared->si as $string ) {
-				$strings[] = self::text( $string );
-			}
-		}
-
-		$out = array();
-		foreach ( $tabs as $type => $tab ) {
-			$file  = strtolower( $tab );
-			$sheet = isset( $files[ $file ] ) ? self::xml( $zip, $files[ $file ] ) : null;
-			if ( ! $sheet ) {
-				$zip->close();
-				/* translators: %s: spreadsheet tab name. */
-				return new WP_Error( 'taas_equipment_tab', sprintf( __( 'The spreadsheet has no readable "%s" tab.', 'sharing-club' ), $tab ) );
-			}
-			$out[ $type ] = array();
-			foreach ( $sheet->sheetData->row as $row ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
-				$cells = array();
-				foreach ( $row->c as $cell ) {
-					$kind = (string) $cell['t'];
-					$text = (string) $cell->v;
-					if ( 's' === $kind ) {
-						$text = isset( $strings[ (int) $text ] ) ? $strings[ (int) $text ] : '';
-					} elseif ( 'inlineStr' === $kind ) {
-						$text = self::text( $cell->is );
-					} elseif ( ( '' === $kind || 'n' === $kind ) && is_numeric( $text ) ) {
-						$text = (string) round( (float) $text, 6 );
-					}
-					$cells[ preg_replace( '/\d+/', '', (string) $cell['r'] ) ] = trim( $text );
-				}
-				$out[ $type ][] = $cells;
-			}
-		}
-		$zip->close();
-		return $out;
-	}
-
-	/**
-	 * Equipment in a spreadsheet, ready for the database.
-	 *
-	 * @param string $path Path of the .xlsx file.
-	 * @return array|WP_Error 'rows' (equipment ID => row), 'blank' (IDs without a
-	 *                        description) and 'warnings'.
-	 */
-	public static function read( $path ) {
-		$tabs = self::read_tabs( $path, self::tabs() );
-		if ( is_wp_error( $tabs ) ) {
-			return $tabs;
-		}
-		$out   = array(
-			'rows'     => array(),
-			'blank'    => array(),
-			'warnings' => array(),
-		);
-		$names = self::tabs();
-
-		foreach ( $tabs as $type => $rows ) {
-			// Find columns by heading, so they can be moved around in the spreadsheet.
-			$found = array();
-			foreach ( (array) array_shift( $rows ) as $letter => $heading ) {
-				$found[ strtolower( preg_replace( '/[^a-z0-9]/i', '', $heading ) ) ] = $letter;
-			}
-			$letters = array();
-			foreach ( self::headings( $type ) as $column => $headings ) {
-				foreach ( $headings as $heading ) {
-					$key = strtolower( preg_replace( '/[^a-z0-9]/i', '', $heading ) );
-					if ( isset( $found[ $key ] ) ) {
-						$letters[ $column ] = $found[ $key ];
-					}
-				}
-				// Importing without a column would empty it in the database.
-				if ( ! isset( $letters[ $column ] ) ) {
-					/* translators: 1: spreadsheet tab name, 2: column heading. */
-					return new WP_Error( 'taas_equipment_column', sprintf( __( 'The "%1$s" tab has no "%2$s" column. The headings must be in the first row.', 'sharing-club' ), $names[ $type ], $headings[0] ) );
-				}
-			}
-
-			foreach ( $rows as $cells ) {
-				$row = array( 'type' => $type );
-				foreach ( $letters as $column => $letter ) {
-					$row[ $column ] = isset( $cells[ $letter ] ) ? sanitize_text_field( $cells[ $letter ] ) : '';
-				}
-				$id = strtoupper( $row['equipment_id'] );
-				if ( '' === $id ) {
-					if ( '' !== $row['description'] ) {
-						/* translators: 1: equipment description, 2: spreadsheet tab name. */
-						$out['warnings'][] = sprintf( __( '"%1$s" on the %2$s tab has no ID, so it was left out.', 'sharing-club' ), $row['description'], $names[ $type ] );
-					}
-					continue;
-				}
-				if ( '' === $row['description'] ) {
-					$out['blank'][] = $id;
-					continue;
-				}
-				if ( isset( $out['rows'][ $id ] ) ) {
-					/* translators: %s: equipment ID. */
-					$out['warnings'][] = sprintf( __( '%s is in the spreadsheet more than once. Only the first one is used.', 'sharing-club' ), $id );
-					continue;
-				}
-				$row['equipment_id'] = $id;
-				foreach ( self::decimals() as $column => $places ) {
-					$text           = isset( $row[ $column ] ) ? $row[ $column ] : '';
-					$row[ $column ] = is_numeric( $text ) ? number_format( (float) $text, $places, '.', '' ) : null;
-					if ( null === $row[ $column ] && ! in_array( strtoupper( $text ), array( '', '-', 'N/A' ), true ) ) {
-						/* translators: 1: equipment ID, 2: column heading, 3: the text found. */
-						$out['warnings'][] = sprintf( __( '%1$s: "%3$s" in the %2$s column is not a number, so it was left empty.', 'sharing-club' ), $id, self::labels( $type )[ $column ], $text );
-					}
-				}
-				$row                += array( 'focuser' => '' );
-				$out['rows'][ $id ] = $row;
-			}
-		}
-		if ( ! $out['rows'] ) {
-			return new WP_Error( 'taas_equipment_empty', __( 'No equipment was found in the spreadsheet.', 'sharing-club' ) );
-		}
-		return $out;
-	}
-
-	/* ------------------------------------------------------------------
-	 * Importing
-	 * ------------------------------------------------------------------ */
-
-	/**
-	 * Add new equipment and update what changed. Matches on equipment ID.
-	 *
-	 * @param array $rows           Rows from read().
-	 * @param bool  $dry_run        Only report what would happen.
-	 * @param bool  $remove_missing Delete equipment that is not in $rows.
-	 * @return array<string,string[]> Report.
-	 */
-	public static function import( array $rows, $dry_run = false, $remove_missing = false ) {
-		global $wpdb;
-		$report  = array(
-			'created'   => array(),
-			'updated'   => array(),
-			'unchanged' => array(),
-			'missing'   => array(),
-			'removed'   => array(),
-			'errors'    => array(),
-		);
-		$current = self::all();
-
-		foreach ( $rows as $id => $row ) {
-			$name = $id . ': ' . $row['description'];
-			if ( ! isset( $current[ $id ] ) ) {
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$ok   = $dry_run || $wpdb->insert( self::table(), $row );
-				$list = 'created';
-			} else {
-				$changes = array();
-				$labels  = self::labels( $row['type'] );
-				foreach ( $row as $column => $value ) {
-					$old = $current[ $id ][ $column ];
-					if ( $old !== $value ) {
-						$changes[] = sprintf( '%s: %s → %s', isset( $labels[ $column ] ) ? $labels[ $column ] : $column, self::shown( $old ), self::shown( $value ) );
-					}
-				}
-				if ( ! $changes ) {
-					$report['unchanged'][] = $name;
-					continue;
-				}
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$ok    = $dry_run || false !== $wpdb->update( self::table(), $row, array( 'equipment_id' => $id ) );
-				$list  = 'updated';
-				$name .= ' (' . implode( '; ', $changes ) . ')';
-			}
-			$report[ $ok ? $list : 'errors' ][] = $name;
-		}
-
-		foreach ( array_diff_key( $current, $rows ) as $id => $row ) {
-			$name = $id . ': ' . $row['description'];
-			if ( ! $remove_missing ) {
-				$report['missing'][] = $name;
-				continue;
-			}
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			$ok = $dry_run || $wpdb->delete( self::table(), array( 'equipment_id' => $id ) );
-
-			$report[ $ok ? 'removed' : 'errors' ][] = $name;
-		}
-		return $report;
+		return $labels;
 	}
 
 	/**
@@ -633,7 +305,7 @@ class TAAS_Loan_Equipment {
 	}
 
 	/**
-	 * Stop unless this form was sent by someone allowed to import.
+	 * Stop unless this form was sent by someone who can run the loan program.
 	 *
 	 * @param string $action Form action.
 	 */
@@ -645,72 +317,6 @@ class TAAS_Loan_Equipment {
 	}
 
 	/**
-	 * The spreadsheet that was just uploaded. Call check() first.
-	 *
-	 * @return string|WP_Error Path.
-	 */
-	public static function uploaded_file() {
-		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput -- checked by the caller; tmp_name is set by PHP.
-		$path = isset( $_FILES['spreadsheet']['tmp_name'] ) ? $_FILES['spreadsheet']['tmp_name'] : '';
-		// phpcs:enable
-		if ( $path && is_uploaded_file( $path ) ) {
-			return $path;
-		}
-		return new WP_Error( 'taas_equipment_upload', __( 'The file did not arrive. Choose the spreadsheet and try again. If it keeps happening, the file may be bigger than this server allows.', 'sharing-club' ) );
-	}
-
-	/**
-	 * Print the form for choosing a spreadsheet.
-	 *
-	 * @param string $action Form action.
-	 */
-	public static function render_upload( $action ) {
-		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		echo '<input type="hidden" name="action" value="' . esc_attr( $action ) . '">';
-		wp_nonce_field( $action );
-		echo '<p><input type="file" name="spreadsheet" accept=".xlsx" required aria-label="' . esc_attr__( 'Spreadsheet', 'sharing-club' ) . '"> ';
-		submit_button( __( 'Preview', 'sharing-club' ), 'secondary', 'submit', false );
-		echo '</p></form>';
-	}
-
-	/**
-	 * Read an uploaded spreadsheet and show the preview.
-	 *
-	 * The file itself is not kept: PHP deletes it when this request ends.
-	 */
-	public static function handle_upload() {
-		self::check( self::UPLOAD );
-		$path = self::uploaded_file();
-		$data = is_wp_error( $path ) ? $path : self::read( $path );
-		if ( is_wp_error( $data ) ) {
-			$data = array( 'error' => $data->get_error_message() );
-		}
-		set_transient( self::key( 'preview' ), $data, HOUR_IN_SECONDS );
-		wp_safe_redirect( self::url( array( 'view' => 'import' ) ) );
-		exit;
-	}
-
-	/**
-	 * Import what the preview showed.
-	 */
-	public static function handle_import() {
-		self::check( self::IMPORT );
-		$data = get_transient( self::key( 'preview' ) );
-		if ( empty( $data['rows'] ) ) {
-			$data = array( 'error' => __( 'This preview was already imported or is more than an hour old. Choose the spreadsheet again to import it.', 'sharing-club' ) );
-			set_transient( self::key( 'preview' ), $data, HOUR_IN_SECONDS );
-			wp_safe_redirect( self::url( array( 'view' => 'import' ) ) );
-			exit;
-		}
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above.
-		$report = self::import( $data['rows'], false, ! empty( $_POST['remove_missing'] ) );
-		delete_transient( self::key( 'preview' ) );
-		set_transient( self::key( 'result' ), $report, HOUR_IN_SECONDS );
-		wp_safe_redirect( self::url() );
-		exit;
-	}
-
-	/**
 	 * Show the Equipment page.
 	 */
 	public static function render_page() {
@@ -718,10 +324,10 @@ class TAAS_Loan_Equipment {
 			return;
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only chooses what to show.
-		$importing = isset( $_GET['view'] ) && 'import' === $_GET['view'];
+		$view = isset( $_GET['view'] ) ? sanitize_key( $_GET['view'] ) : '';
 		echo '<div class="wrap">';
-		if ( $importing ) {
-			self::render_import();
+		if ( 'edit' === $view ) {
+			self::render_edit();
 		} else {
 			self::render_list();
 		}
@@ -729,74 +335,329 @@ class TAAS_Loan_Equipment {
 	}
 
 	/**
-	 * Upload form and preview.
+	 * Names of the equipment types.
+	 *
+	 * @return array<string,string>
 	 */
-	private static function render_import() {
-		echo '<h1>' . esc_html__( 'Import equipment', 'sharing-club' ) . '</h1>';
-		echo '<p><a href="' . esc_url( self::url() ) . '">&larr; ' . esc_html__( 'Back to Equipment', 'sharing-club' ) . '</a></p>';
-
-		$data = get_transient( self::key( 'preview' ) );
-		if ( ! empty( $data['error'] ) ) {
-			delete_transient( self::key( 'preview' ) );
-			echo '<div class="notice notice-error"><p>' . esc_html( $data['error'] ) . '</p></div>';
-		}
-
-		echo '<p>' . esc_html__( 'Choose the Loan Program Master spreadsheet (.xlsx). Only the Telescopes, Eyepieces and Accessories tabs are used, and the file is not kept on the website. You see a preview before anything changes.', 'sharing-club' ) . '</p>';
-		self::render_upload( self::UPLOAD );
-
-		if ( empty( $data['rows'] ) ) {
-			return;
-		}
-
-		$report = self::import( $data['rows'], true );
-		echo '<h2>' . esc_html__( 'Preview', 'sharing-club' ) . '</h2>';
-		self::render_lists(
-			$report,
-			array(
-				'created'   => __( 'Will be added', 'sharing-club' ),
-				'updated'   => __( 'Will be updated', 'sharing-club' ),
-				'missing'   => __( 'In the database but not in the spreadsheet', 'sharing-club' ),
-				'unchanged' => __( 'Already up to date', 'sharing-club' ),
-			)
+	private static function type_names() {
+		return array(
+			'telescope' => __( 'Telescopes', 'sharing-club' ),
+			'eyepiece'  => __( 'Eyepieces', 'sharing-club' ),
+			'accessory' => __( 'Accessories', 'sharing-club' ),
 		);
-		self::render_lists( $data, array( 'warnings' => __( 'Please check', 'sharing-club' ) ) );
-		if ( $data['blank'] ) {
-			/* translators: %d: number of IDs. */
-			echo '<p>' . esc_html( sprintf( _n( '%d ID has no description in the spreadsheet and is skipped.', '%d IDs have no description in the spreadsheet and are skipped.', count( $data['blank'] ), 'sharing-club' ), count( $data['blank'] ) ) ) . '</p>';
-		}
-
-		if ( ! $report['created'] && ! $report['updated'] && ! $report['missing'] ) {
-			echo '<p><strong>' . esc_html__( 'Nothing to import: the database already matches the spreadsheet.', 'sharing-club' ) . '</strong></p>';
-			return;
-		}
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		echo '<input type="hidden" name="action" value="' . esc_attr( self::IMPORT ) . '">';
-		wp_nonce_field( self::IMPORT );
-		if ( $report['missing'] ) {
-			echo '<p><label><input type="checkbox" name="remove_missing" value="1"> ';
-			echo esc_html__( 'Also delete the equipment that is not in the spreadsheet', 'sharing-club' ) . '</label></p>';
-		}
-		submit_button( __( 'Import', 'sharing-club' ) );
-		echo '</form>';
 	}
 
 	/**
-	 * Print parts of a report as lists.
+	 * Print one value of a list. The ID links to the edit form.
 	 *
-	 * @param array                $report Report.
-	 * @param array<string,string> $titles Report key => heading.
+	 * @param array  $row    Equipment.
+	 * @param string $column Column.
 	 */
-	public static function render_lists( array $report, array $titles ) {
-		foreach ( $titles as $key => $title ) {
-			if ( empty( $report[ $key ] ) ) {
+	private static function render_cell( array $row, $column ) {
+		if ( 'equipment_id' === $column ) {
+			echo '<a href="' . esc_url( self::edit_url( $row['equipment_id'] ) ) . '"><strong>' . esc_html( $row['equipment_id'] ) . '</strong></a>';
+			return;
+		}
+		echo esc_html( 'value' === $column ? self::money( $row['value'] ) : self::shown( $row[ $column ] ) );
+	}
+
+	/* ------------------------------------------------------------------
+	 * Editing
+	 * ------------------------------------------------------------------ */
+
+	/**
+	 * Address of the edit form.
+	 *
+	 * @param string $id Equipment ID.
+	 * @return string
+	 */
+	private static function edit_url( $id ) {
+		return self::url(
+			array(
+				'view' => 'edit',
+				'id'   => (string) $id,
+			)
+		);
+	}
+
+	/**
+	 * Longest text each column can hold.
+	 *
+	 * @return array<string,int>
+	 */
+	private static function lengths() {
+		return array(
+			'equipment_id' => 20,
+			'description'  => 255,
+			'package'      => 100,
+			'focuser'      => 50,
+			'comment'      => 1000,
+		);
+	}
+
+	/**
+	 * The ID after the highest one of a type, e.g. TLS43 after TLS42.
+	 *
+	 * @param string $type Equipment type.
+	 * @return string '' if there is nothing to go by.
+	 */
+	private static function next_id( $type ) {
+		$ids = array_keys( wp_list_filter( self::all(), array( 'type' => $type ) ) );
+		natcasesort( $ids );
+		return preg_match( '/^(.*?)(\d+)$/', (string) end( $ids ), $parts ) ? $parts[1] . ( (int) $parts[2] + 1 ) : '';
+	}
+
+	/**
+	 * Check what was typed in the form.
+	 *
+	 * @param string               $type  Equipment type.
+	 * @param array<string,string> $typed Column => text.
+	 * @return array{0:array,1:string[]} Row for the database, and what's wrong with it.
+	 */
+	private static function validate( $type, array $typed ) {
+		$row      = array( 'type' => $type );
+		$errors   = array();
+		$labels   = self::labels( $type );
+		$lengths  = self::lengths();
+		$decimals = self::decimals();
+		foreach ( $labels as $column => $label ) {
+			$text = isset( $typed[ $column ] ) ? $typed[ $column ] : '';
+			if ( isset( $decimals[ $column ] ) ) {
+				$number         = str_replace( array( '$', ',', ' ' ), '', $text );
+				$row[ $column ] = null;
+				if ( '' === $number ) {
+					continue;
+				}
+				if ( ! is_numeric( $number ) || (float) $number < 0 || (float) $number >= 1000000 ) {
+					/* translators: %s: column name. */
+					$errors[] = sprintf( __( '%s must be a number, or empty.', 'sharing-club' ), $label );
+					continue;
+				}
+				$row[ $column ] = number_format( (float) $number, $decimals[ $column ], '.', '' );
 				continue;
 			}
-			echo '<details' . ( 'unchanged' === $key ? '' : ' open' ) . '><summary><strong>' . esc_html( $title ) . ' (' . count( $report[ $key ] ) . ')</strong></summary>';
-			echo '<ul style="list-style:disc;margin-left:2em">';
-			foreach ( $report[ $key ] as $line ) {
-				echo '<li>' . esc_html( $line ) . '</li>';
+			if ( mb_strlen( $text ) > $lengths[ $column ] ) {
+				/* translators: 1: column name, 2: number of characters. */
+				$errors[] = sprintf( __( '%1$s can be at most %2$d characters.', 'sharing-club' ), $label, $lengths[ $column ] );
 			}
-			echo '</ul></details>';
+			$row[ $column ] = $text;
+		}
+		$row['equipment_id'] = strtoupper( $row['equipment_id'] );
+		if ( ! preg_match( '/^[A-Z0-9][A-Z0-9._-]*$/', $row['equipment_id'] ) ) {
+			$errors[] = __( 'Enter an ID made of letters and numbers, for example TLS1.', 'sharing-club' );
+		}
+		if ( '' === $row['description'] ) {
+			$errors[] = __( 'Enter a description.', 'sharing-club' );
+		}
+		return array( $row, $errors );
+	}
+
+	/**
+	 * Go to a page of this screen.
+	 *
+	 * @param string $url Address.
+	 */
+	private static function go( $url ) {
+		wp_safe_redirect( $url );
+		exit;
+	}
+
+	/**
+	 * Save the edit form.
+	 */
+	public static function handle_save() {
+		self::check( self::SAVE );
+		global $wpdb;
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- checked above.
+		$original = isset( $_POST['original'] ) ? sanitize_text_field( wp_unslash( $_POST['original'] ) ) : '';
+		$type     = isset( $_POST['type'] ) ? sanitize_key( $_POST['type'] ) : '';
+		$typed    = isset( $_POST['equipment'] ) ? array_map( 'sanitize_text_field', wp_unslash( (array) $_POST['equipment'] ) ) : array();
+		// phpcs:enable
+		$all = self::all();
+		if ( '' !== $original ? ! isset( $all[ $original ] ) : ! isset( self::type_names()[ $type ] ) ) {
+			self::go( self::url( array( 'done' => 'gone' ) ) );
+		}
+		if ( '' !== $original ) {
+			// Inventory sheets go by the ID, so it stays the same.
+			$type                  = $all[ $original ]['type'];
+			$typed['equipment_id'] = $original;
+		}
+
+		list( $row, $errors ) = self::validate( $type, $typed );
+		$id                   = $row['equipment_id'];
+		if ( '' === $original && isset( $all[ $id ] ) ) {
+			/* translators: 1: equipment ID, 2: its description. */
+			$errors[] = sprintf( __( '%1$s is already used for "%2$s".', 'sharing-club' ), $id, $all[ $id ]['description'] );
+		}
+		if ( ! $errors ) {
+			$saved = true;
+			if ( '' === $original ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$saved = $wpdb->insert( self::table(), $row );
+			} elseif ( array_diff_assoc( array_map( 'strval', $row ), array_map( 'strval', $all[ $id ] ) ) ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$saved = false !== $wpdb->update( self::table(), $row, array( 'equipment_id' => $id ) );
+			}
+			if ( ! $saved ) {
+				$errors[] = __( 'Could not save. Please try again.', 'sharing-club' );
+			}
+		}
+		if ( $errors ) {
+			// Show the form again with what was typed.
+			set_transient( self::key( 'form' ), compact( 'original', 'typed', 'errors' ), 5 * MINUTE_IN_SECONDS );
+			self::go(
+				'' !== $original ? self::edit_url( $original ) : self::url(
+					array(
+						'view' => 'edit',
+						'type' => $type,
+					)
+				)
+			);
+		}
+		self::go(
+			self::url(
+				array(
+					'type' => $type,
+					'done' => 'saved',
+					'id'   => $id,
+				)
+			)
+		);
+	}
+
+	/**
+	 * Delete one piece of equipment.
+	 */
+	public static function handle_delete() {
+		self::check( self::DELETE );
+		global $wpdb;
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above.
+		$id  = isset( $_POST['original'] ) ? sanitize_text_field( wp_unslash( $_POST['original'] ) ) : '';
+		$all = self::all();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		if ( ! isset( $all[ $id ] ) || ! $wpdb->delete( self::table(), array( 'equipment_id' => $id ) ) ) {
+			self::go( self::url( array( 'done' => 'gone' ) ) );
+		}
+		self::go(
+			self::url(
+				array(
+					'type' => $all[ $id ]['type'],
+					'done' => 'deleted',
+					'id'   => $id,
+				)
+			)
+		);
+	}
+
+	/**
+	 * Form to add or change one piece of equipment.
+	 */
+	private static function render_edit() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only chooses what to show.
+		$id   = isset( $_GET['id'] ) ? sanitize_text_field( wp_unslash( $_GET['id'] ) ) : '';
+		$type = isset( $_GET['type'] ) ? sanitize_key( $_GET['type'] ) : '';
+		// phpcs:enable
+		$names = self::type_names();
+		$all   = self::all();
+		if ( '' !== $id && ! isset( $all[ $id ] ) ) {
+			echo '<h1>' . esc_html__( 'Equipment', 'sharing-club' ) . '</h1><p>' . esc_html__( 'This equipment is no longer in the list.', 'sharing-club' ) . '</p>';
+			echo '<p><a href="' . esc_url( self::url() ) . '">&larr; ' . esc_html__( 'Back to Equipment', 'sharing-club' ) . '</a></p>';
+			return;
+		}
+		$type = '' !== $id ? $all[ $id ]['type'] : $type;
+		$type = isset( $names[ $type ] ) ? $type : 'telescope';
+		if ( '' !== $id ) {
+			$values = array_map(
+				static function ( $value ) {
+					return null === $value || '' === $value ? '' : self::shown( $value );
+				},
+				array_diff_key( $all[ $id ], self::lengths() )
+			) + $all[ $id ];
+			/* translators: %s: equipment ID. */
+			$title = sprintf( __( 'Edit %s', 'sharing-club' ), $id );
+		} else {
+			$values = array( 'equipment_id' => self::next_id( $type ) );
+			$titles = array(
+				'telescope' => __( 'Add telescope', 'sharing-club' ),
+				'eyepiece'  => __( 'Add eyepiece', 'sharing-club' ),
+				'accessory' => __( 'Add accessory', 'sharing-club' ),
+			);
+			$title  = $titles[ $type ];
+		}
+
+		echo '<h1>' . esc_html( $title ) . '</h1>';
+		$form = get_transient( self::key( 'form' ) );
+		if ( $form ) {
+			delete_transient( self::key( 'form' ) );
+			if ( $form['original'] === $id ) {
+				$values = $form['typed'] + $values;
+				echo '<div class="notice notice-error"><p>' . implode( '<br>', array_map( 'esc_html', $form['errors'] ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped with esc_html.
+			}
+		}
+		echo '<p><a href="' . esc_url( self::url( array( 'type' => $type ) ) ) . '">&larr; ' . esc_html__( 'Back to Equipment', 'sharing-club' ) . '</a></p>';
+
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<input type="hidden" name="action" value="' . esc_attr( self::SAVE ) . '"><input type="hidden" name="original" value="' . esc_attr( $id ) . '"><input type="hidden" name="type" value="' . esc_attr( $type ) . '">';
+		wp_nonce_field( self::SAVE );
+		echo '<table class="form-table" role="presentation">';
+		$lengths = self::lengths();
+		$notes   = array(
+			'equipment_id' => '' !== $id ? __( 'The ID can\'t be changed. To use another one, add the equipment again and delete this one.', 'sharing-club' ) : '',
+			'package'      => __( 'A Package Number puts it in that package. Anything else is where it\'s kept.', 'sharing-club' ),
+		);
+		foreach ( self::labels( $type ) as $column => $label ) {
+			$value = isset( $values[ $column ] ) ? (string) $values[ $column ] : '';
+			$field = 'taas-equipment-' . $column;
+			echo '<tr><th scope="row"><label for="' . esc_attr( $field ) . '">' . esc_html( $label ) . '</label></th><td>';
+			printf(
+				'<input type="text" id="%1$s" name="equipment[%2$s]" value="%3$s" class="%4$s"%5$s%6$s%7$s%8$s>',
+				esc_attr( $field ),
+				esc_attr( $column ),
+				esc_attr( $value ),
+				in_array( $column, array( 'description', 'comment' ), true ) ? 'large-text' : 'regular-text',
+				isset( $lengths[ $column ] ) ? ' maxlength="' . (int) $lengths[ $column ] . '"' : ' inputmode="decimal"',
+				in_array( $column, array( 'equipment_id', 'description' ), true ) ? ' required' : '',
+				'equipment_id' === $column && '' !== $id ? ' readonly' : '',
+				empty( $notes[ $column ] ) ? '' : ' aria-describedby="' . esc_attr( $field ) . '-note"'
+			);
+			if ( ! empty( $notes[ $column ] ) ) {
+				echo '<p class="description" id="' . esc_attr( $field ) . '-note">' . esc_html( $notes[ $column ] ) . '</p>';
+			}
+			echo '</td></tr>';
+		}
+		echo '</table>';
+		submit_button( __( 'Save', 'sharing-club' ) );
+		echo '</form>';
+
+		if ( '' !== $id ) {
+			/* translators: %s: equipment ID. */
+			$confirm = sprintf( __( 'Delete %s? This can\'t be undone.', 'sharing-club' ), $id );
+			echo '<hr><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" onsubmit="return confirm(' . esc_attr( wp_json_encode( $confirm ) ) . ')">';
+			echo '<input type="hidden" name="action" value="' . esc_attr( self::DELETE ) . '"><input type="hidden" name="original" value="' . esc_attr( $id ) . '">';
+			wp_nonce_field( self::DELETE );
+			echo '<p>' . esc_html__( 'Inventory sheets that list it are not changed.', 'sharing-club' ) . '</p>';
+			submit_button( __( 'Delete', 'sharing-club' ), 'delete', 'submit', false );
+			echo '</form>';
+		}
+	}
+
+	/**
+	 * Say what happened after saving or deleting.
+	 */
+	private static function render_done() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only shows a message.
+		$done = isset( $_GET['done'] ) ? sanitize_key( $_GET['done'] ) : '';
+		$id   = isset( $_GET['id'] ) ? sanitize_text_field( wp_unslash( $_GET['id'] ) ) : '';
+		// phpcs:enable
+		$messages = array(
+			/* translators: %s: equipment ID. */
+			'saved'   => sprintf( __( '%s saved.', 'sharing-club' ), $id ),
+			/* translators: %s: equipment ID. */
+			'deleted' => sprintf( __( '%s deleted.', 'sharing-club' ), $id ),
+			'gone'    => __( 'That equipment is no longer in the list, so nothing was changed.', 'sharing-club' ),
+		);
+		if ( isset( $messages[ $done ] ) ) {
+			echo '<div class="notice notice-' . ( 'gone' === $done ? 'error' : 'success' ) . ' is-dismissible"><p>' . esc_html( $messages[ $done ] ) . '</p></div>';
 		}
 	}
 
@@ -804,27 +665,22 @@ class TAAS_Loan_Equipment {
 	 * Equipment list, one tab per type.
 	 */
 	private static function render_list() {
-		echo '<h1 class="wp-heading-inline">' . esc_html__( 'Equipment', 'sharing-club' ) . '</h1> ';
-		echo '<a class="page-title-action" href="' . esc_url( self::url( array( 'view' => 'import' ) ) ) . '">' . esc_html__( 'Import spreadsheet', 'sharing-club' ) . '</a><hr class="wp-header-end">';
-
-		$result = get_transient( self::key( 'result' ) );
-		if ( $result ) {
-			delete_transient( self::key( 'result' ) );
-			/* translators: 1: number added, 2: number updated, 3: number deleted. */
-			$message = sprintf( __( 'Import finished: %1$d added, %2$d updated, %3$d deleted.', 'sharing-club' ), count( $result['created'] ), count( $result['updated'] ), count( $result['removed'] ) );
-			echo '<div class="notice notice-' . ( $result['errors'] ? 'error' : 'success' ) . '"><p>' . esc_html( $message ) . '</p>';
-			self::render_lists( $result, array( 'errors' => __( 'Could not be saved', 'sharing-club' ) ) );
-			echo '</div>';
-		}
-
-		$names = array(
-			'telescope' => __( 'Telescopes', 'sharing-club' ),
-			'eyepiece'  => __( 'Eyepieces', 'sharing-club' ),
-			'accessory' => __( 'Accessories', 'sharing-club' ),
+		$names = self::type_names();
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only chooses what to show.
+		$type = isset( $_GET['type'] ) ? sanitize_key( $_GET['type'] ) : '';
+		$type = isset( $names[ $type ] ) ? $type : 'telescope';
+		$add  = self::url(
+			array(
+				'view' => 'edit',
+				'type' => $type,
+			)
 		);
+		echo '<h1 class="wp-heading-inline">' . esc_html__( 'Equipment', 'sharing-club' ) . '</h1> ';
+		echo '<a class="page-title-action" href="' . esc_url( $add ) . '">' . esc_html__( 'Add equipment', 'sharing-club' ) . '</a> ';
+		echo '<hr class="wp-header-end">';
+		self::render_done();
+
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only chooses what to show.
-		$type    = isset( $_GET['type'] ) ? sanitize_key( $_GET['type'] ) : '';
-		$type    = isset( $names[ $type ] ) ? $type : 'telescope';
 		$labels  = self::labels( $type );
 		$orderby = isset( $_GET['orderby'] ) ? sanitize_key( $_GET['orderby'] ) : '';
 		$orderby = isset( $labels[ $orderby ] ) ? $orderby : 'equipment_id';
@@ -867,7 +723,7 @@ class TAAS_Loan_Equipment {
 		echo '</nav><br>';
 
 		if ( ! $rows ) {
-			echo '<p>' . esc_html__( 'Nothing here yet. Click Import spreadsheet to add equipment.', 'sharing-club' ) . '</p>';
+			echo '<p>' . esc_html__( 'Nothing here yet. Click Add equipment to add some.', 'sharing-club' ) . '</p>';
 			return;
 		}
 
@@ -902,7 +758,8 @@ class TAAS_Loan_Equipment {
 		foreach ( $rows as $row ) {
 			echo '<tr>';
 			foreach ( array_keys( $labels ) as $column ) {
-				echo '<td>' . esc_html( 'value' === $column ? self::money( $row['value'] ) : self::shown( $row[ $column ] ) );
+				echo '<td>';
+				self::render_cell( $row, $column );
 				if ( 'package' === $column && isset( $packages[ $row['package'] ] ) ) {
 					$unit = $packages[ $row['package'] ];
 					echo ' &ndash; <a href="' . esc_url( (string) get_edit_post_link( $unit ) ) . '">' . esc_html( get_the_title( $unit ) ) . '</a>';
@@ -912,56 +769,6 @@ class TAAS_Loan_Equipment {
 			echo '</tr>';
 		}
 		echo '</tbody></table></div>';
-	}
-
-	/* ------------------------------------------------------------------
-	 * WP-CLI
-	 * ------------------------------------------------------------------ */
-
-	/**
-	 * Import equipment from the Loan Program Master spreadsheet.
-	 *
-	 * ## OPTIONS
-	 *
-	 * <file>
-	 * : Path of the .xlsx file.
-	 *
-	 * [--dry-run]
-	 * : Show what would happen without changing anything.
-	 *
-	 * [--remove-missing]
-	 * : Delete equipment that is not in the spreadsheet.
-	 *
-	 * @param array $args       Positional arguments.
-	 * @param array $assoc_args Named arguments.
-	 */
-	public static function cli( $args, $assoc_args ) {
-		$data = self::read( $args[0] );
-		if ( is_wp_error( $data ) ) {
-			WP_CLI::error( $data->get_error_message() );
-		}
-		$dry_run = ! empty( $assoc_args['dry-run'] );
-		$report  = self::import( $data['rows'], $dry_run, ! empty( $assoc_args['remove-missing'] ) );
-		foreach ( array( 'created', 'updated', 'missing', 'removed' ) as $key ) {
-			foreach ( $report[ $key ] as $line ) {
-				WP_CLI::log( sprintf( '[%s] %s', $key, $line ) );
-			}
-		}
-		foreach ( array_merge( $data['warnings'], $report['errors'] ) as $line ) {
-			WP_CLI::warning( $line );
-		}
-		$summary = sprintf(
-			'%d added, %d updated, %d unchanged, %d deleted, %d blank IDs skipped.',
-			count( $report['created'] ),
-			count( $report['updated'] ),
-			count( $report['unchanged'] ),
-			count( $report['removed'] ),
-			count( $data['blank'] )
-		);
-		if ( $report['errors'] ) {
-			WP_CLI::error( $summary );
-		}
-		WP_CLI::success( ( $dry_run ? 'Dry run: ' : '' ) . $summary );
 	}
 }
 
