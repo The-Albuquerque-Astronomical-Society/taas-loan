@@ -65,6 +65,7 @@ function scwp_plugin_activate() {
 register_activation_hook( __FILE__, 'scwp_plugin_activate' );
 
 function scwp_plugin_deactivate() {
+    TAAS_Loan_Membership::unschedule();
     unregister_post_type( 'shared_item' );
     flush_rewrite_rules();
 }
@@ -415,6 +416,9 @@ require_once plugin_dir_path( __FILE__ ) . 'wait-list.php';
 
 // MANUAL PAGE
 require_once plugin_dir_path( __FILE__ ) . 'loan-manual.php';
+
+// BORROWERS' MEMBERSHIPS
+require_once plugin_dir_path( __FILE__ ) . 'membership.php';
 
 // EXPORT AND IMPORT ARCHIVES
 require_once plugin_dir_path( __FILE__ ) . 'archive.php';

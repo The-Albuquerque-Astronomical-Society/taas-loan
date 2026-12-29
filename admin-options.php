@@ -103,6 +103,7 @@ if ( ! class_exists( 'SCWP_Theme_Options' ) ) {
 
 				// Telescope Loan Program Manager email and phone fields.
 				$options = TAAS_Loan_Notify::sanitize( $options );
+				$options = TAAS_Loan_Membership::sanitize( $options );
 
 				// Links
 				foreach ( array( 'join_url', 'login_url' ) as $key ) {
@@ -184,6 +185,7 @@ if ( ! class_exists( 'SCWP_Theme_Options' ) ) {
 							</td>
 						</tr>
 						<?php TAAS_Loan_Notify::render_settings_rows(); ?>
+						<?php TAAS_Loan_Membership::render_settings_row(); ?>
 <!--
 						<?php // Text input example ?>
 						<tr valign="top">

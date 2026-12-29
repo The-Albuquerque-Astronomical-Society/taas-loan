@@ -38,6 +38,7 @@ if(!class_exists('Lending_Table')){
             }
             echo $message;
         ?>
+        <?php TAAS_Loan_Membership::render_status(); ?>
         <!-- Forms are NOT created automatically, so you need to wrap the table in one to use features like bulk actions -->
         <form id="products-filter" method="get">
             <!-- For plugins, we also need to ensure that the form posts back to our current page -->
@@ -47,6 +48,7 @@ if(!class_exists('Lending_Table')){
             <?php $testListTable->display() ?>
         </form>
 
+        <?php TAAS_Loan_Membership::render_contacts( $testListTable->items ); ?>
         <?php TAAS_Loan_Waitlist::render_admin(); ?>
         
     </div>

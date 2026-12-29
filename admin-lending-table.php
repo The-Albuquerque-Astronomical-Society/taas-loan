@@ -44,6 +44,14 @@ class Lending_Table extends WP_List_Table {
         }
     }
     
+    function column_expires($item){
+        return TAAS_Loan_Membership::shown_html($item->expires);
+    }
+
+    function column_contact($item){
+        return TAAS_Loan_Membership::button($item);
+    }
+
     // Shown on each package's latest loan only, not on its past ones.
     function column_waitlist($item){
         $id = (int) $item->item_id;
@@ -59,6 +67,8 @@ class Lending_Table extends WP_List_Table {
             'cb'        => '<input type="checkbox" />', //Render a checkbox instead of text
             'name'     => __('Package', 'sharing-club'),
             'user_nicename' => __('User', 'sharing-club'),
+            'expires' => __('Membership expires', 'sharing-club'),
+            'contact' => __('Contact', 'sharing-club'),
             'fr_date_start' => __('Lending date', 'sharing-club'),
             'fr_date_end' => __('Return date', 'sharing-club'),
             'availability' => __('Availability', 'sharing-club'),
@@ -74,6 +84,7 @@ class Lending_Table extends WP_List_Table {
             'fr_date_start'     => array('fr_date_start',false),
             'fr_date_end'     => array('fr_date_end',false),
             'availability'     => array('availability',false),
+            'expires'     => array('expires',false),
             'note' => array('note',false),
         );
         return $sortable_columns;
@@ -161,7 +172,7 @@ class Lending_Table extends WP_List_Table {
         $order   = (!empty($_REQUEST['order']) && 'asc' === strtolower($_REQUEST['order'])) ? 'ASC' : 'DESC';
         $sort    = isset($columns_sql[$orderby]) ? $columns_sql[$orderby] : 'lending.comment_date_gmt';
 
-        $query = $wpdb->prepare("SELECT lending.comment_ID AS ID, lending.comment_post_ID AS item_id, users.user_nicename, objects.post_title AS name, lending.comment_agent AS note, lending.comment_author, lending.comment_date, lending.comment_date_gmt,
+        $query = $wpdb->prepare("SELECT lending.comment_ID AS ID, lending.comment_post_ID AS item_id, users.user_nicename, objects.post_title AS name, lending.comment_agent AS note, lending.comment_author, lending.comment_author_email, lending.user_id, lending.comment_date, lending.comment_date_gmt,
         DATE_FORMAT(lending.comment_date, '%%d/%%m/%%Y') AS fr_date_start, DATE_FORMAT(lending.comment_date_gmt, '%%d/%%m/%%Y') AS fr_date_end, meta.meta_value AS state
         FROM ".$wpdb->comments." AS lending
         LEFT JOIN ".$wpdb->posts." AS objects ON (objects.ID = lending.comment_post_ID)
@@ -181,6 +192,16 @@ class Lending_Table extends WP_List_Table {
                 $cmp = $rank[$a->availability] - $rank[$b->availability];
                 return 'ASC' === $order ? $cmp : -$cmp;
             });
+        } elseif ('expires' === $orderby) {
+            // Dates that aren't on file always go last.
+            usort($data, function ($a, $b) use ($order) {
+                $a = TAAS_Loan_Membership::expires($a->user_id);
+                $b = TAAS_Loan_Membership::expires($b->user_id);
+                if ('' === $a || '' === $b) {
+                    return ('' === $a) <=> ('' === $b);
+                }
+                return 'ASC' === $order ? strcmp($a, $b) : strcmp($b, $a);
+            });
         } elseif ('' === $orderby) {
             // Keeps the date order within each group.
             uksort($data, function ($a, $b) use ($data, $rank) {
@@ -194,6 +215,10 @@ class Lending_Table extends WP_List_Table {
         
         
         $data = array_slice($data,(($current_page-1)*$per_page),$per_page);
+
+        foreach ($data as $row) {
+            $row->expires = TAAS_Loan_Membership::expires($row->user_id);
+        }
 
         $this->items = $data;
         $this->waiting = TAAS_Loan_Waitlist::counts();

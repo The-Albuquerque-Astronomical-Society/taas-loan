@@ -231,6 +231,54 @@ class TAAS_Loan_Notify {
 	}
 
 	/**
+	 * Tell the loan team that members who have a package are no longer TAAS members.
+	 *
+	 * @param array[] $expired Borrowers, from TAAS_Loan_Membership.
+	 * @param array[] $unknown Borrowers whose expiration date isn't on file.
+	 * @return bool Whether the email was handed off.
+	 */
+	public static function send_expired( array $expired, array $unknown ) {
+		$count = count( $expired );
+		/* translators: %d: number of members. */
+		$subject = sprintf( _n( 'TAAS membership expired: %d member has a package', 'TAAS memberships expired: %d members have a package', $count, 'sharing-club' ), $count );
+		$intro   = __( 'These members have borrowed equipment, but their TAAS membership has expired:', 'sharing-club' );
+		$text    = $intro . "\n";
+		$html    = '<tr><td style="padding:28px 28px 8px;"><h1 style="margin:0 0 8px;font-size:22px;color:#111827;">' . esc_html__( 'Expired memberships', 'sharing-club' ) . '</h1><p style="margin:0;color:#374151;font-size:15px;line-height:1.5;">' . esc_html( $intro ) . '</p></td></tr>';
+		foreach ( $expired as $borrower ) {
+			$member = self::member_contact( $borrower['user'] );
+			$lines  = array();
+			foreach ( $borrower['loans'] as $loan ) {
+				/* translators: 1: package name, 2: date. */
+				$lines[] = sprintf( __( 'Has: %1$s, return date %2$s', 'sharing-club' ), $loan['title'], $loan['due'] );
+			}
+			$lines[] = __( 'Email', 'sharing-club' ) . ': ' . $member['email'];
+			foreach ( array(
+				'mobile' => __( 'Mobile', 'sharing-club' ),
+				'home'   => __( 'Home', 'sharing-club' ),
+			) as $key => $label ) {
+				if ( '' !== $member[ $key ] ) {
+					$lines[] = $label . ': ' . $member[ $key ];
+				}
+			}
+			/* translators: %s: date. */
+			$when  = sprintf( __( 'Expired %s', 'sharing-club' ), TAAS_Loan_Membership::shown( $borrower['expires'] ) );
+			$text .= "\n" . $member['name'] . "\n" . $when . "\n" . implode( "\n", $lines ) . "\n";
+			$html .= '<tr><td style="padding:12px 28px 0;"><div style="border:1px solid #e5e7eb;border-radius:6px;padding:14px 18px;color:#111827;font-size:15px;line-height:1.6;"><strong>' . esc_html( $member['name'] ) . '</strong><br><strong style="color:#b32d2e;">' . esc_html( $when ) . '</strong><br>' . implode( '<br>', array_map( 'esc_html', $lines ) ) . '</div></td></tr>';
+		}
+		if ( $unknown ) {
+			/* translators: %s: names. */
+			$note  = sprintf( __( 'These members also have a package, but no membership expiration date is on file for them: %s', 'sharing-club' ), implode( ', ', wp_list_pluck( $unknown, 'name' ) ) );
+			$text .= "\n" . $note . "\n";
+			$html .= '<tr><td style="padding:16px 28px 0;color:#374151;font-size:15px;line-height:1.5;">' . esc_html( $note ) . '</td></tr>';
+		}
+		$why   = __( 'Memberships are checked every morning. You get one email when a membership expires, and Lendings shows it in red until they renew.', 'sharing-club' );
+		$text .= "\n" . __( 'Open Lendings', 'sharing-club' ) . ': ' . self::portal_url() . "\n\n" . $why . "\n";
+		$html .= '<tr><td align="center" style="padding:24px 28px;">' . self::button_html( self::portal_url(), __( 'Open Lendings', 'sharing-club' ) ) . '</td></tr>';
+		$html .= '<tr><td style="padding:16px 28px 24px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:13px;line-height:1.5;">' . esc_html( $why ) . '</td></tr>';
+		return self::deliver( self::manager_emails(), $subject, self::email_shell( $html ), $text );
+	}
+
+	/**
 	 * Checkout email for the loan team.
 	 *
 	 * @param WP_Post              $post    Item.
@@ -513,7 +561,7 @@ class TAAS_Loan_Notify {
 	 * email, otherwise their WordPress profile.
 	 *
 	 * @param WP_User $user Member.
-	 * @return array{name:string,email:string,mobile:string,home:string,username:string,user_id:int,found:bool}
+	 * @return array{name:string,email:string,mobile:string,home:string,address:string[],username:string,user_id:int,found:bool}
 	 */
 	public static function member_contact( $user ) {
 		$record = self::pdb_record( $user->user_email );
@@ -535,10 +583,37 @@ class TAAS_Loan_Notify {
 			'email'    => $user->user_email,
 			'mobile'   => $record && $fields['mobile'] ? trim( (string) ( $record[ $fields['mobile'] ] ?? '' ) ) : '',
 			'home'     => $record && $fields['home'] ? trim( (string) ( $record[ $fields['home'] ] ?? '' ) ) : '',
+			'address'  => $record ? self::address( $record ) : array(),
 			'username' => $user->user_login,
 			'user_id'  => (int) $user->ID,
 			'found'    => (bool) $record,
 		);
+	}
+
+	/**
+	 * The mailing address in a Participants Database record, from fields with the usual names.
+	 *
+	 * @param array<string,mixed> $record Record.
+	 * @return string[] Lines.
+	 */
+	private static function address( array $record ) {
+		$parts = array(
+			'street'  => array( 'address', 'address1', 'address_1', 'street', 'street_address', 'mailing_address' ),
+			'street2' => array( 'address2', 'address_2', 'address_line_2' ),
+			'city'    => array( 'city', 'town' ),
+			'state'   => array( 'state' ),
+			'zip'     => array( 'zip', 'zip_code', 'zipcode', 'postal_code' ),
+		);
+		foreach ( $parts as $part => $names ) {
+			$parts[ $part ] = '';
+			foreach ( $names as $name ) {
+				if ( '' === $parts[ $part ] && isset( $record[ $name ] ) ) {
+					$parts[ $part ] = trim( wp_strip_all_tags( (string) $record[ $name ] ) );
+				}
+			}
+		}
+		$place = trim( $parts['state'] . ' ' . $parts['zip'] );
+		return array_values( array_filter( array( $parts['street'], $parts['street2'], implode( ', ', array_filter( array( $parts['city'], $place ), 'strlen' ) ) ), 'strlen' ) );
 	}
 
 	/**
@@ -573,7 +648,7 @@ class TAAS_Loan_Notify {
 	 * @param string $email Email address.
 	 * @return array<string,mixed>|null
 	 */
-	private static function pdb_record( $email ) {
+	public static function pdb_record( $email ) {
 		global $wpdb;
 		$table = self::pdb_table( 'records' );
 		if ( ! $table || ! is_email( $email ) ) {

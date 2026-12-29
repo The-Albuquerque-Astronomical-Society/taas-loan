@@ -95,7 +95,7 @@ In the block editor, add a **Shortcode** block and paste it in.
 | Shortcode | For | What it shows |
 | --- | --- | --- |
 | `[taas_loan_members]` | Members | Their own loans, requests and wait list places, then the equipment to request. Visitors are asked to log in or join |
-| `[taas_loan_non_members]` | Visitors | The equipment to browse, with **Log in** and **Join TAAS** buttons. Needs **Make public** to be on |
+| `[taas_loan_non_members]` | Visitors | The equipment, for anyone to browse without logging in. Someone who tries to borrow an item is asked to log in or join TAAS |
 | `[taas_loan_manager]` | Telescope Loan Program Manager | Links to every Loan Program menu item and the settings |
 
 The first two also take the options above. Links back from an item page go to the member page for members and the non-member page for visitors. A "member" is anyone who is logged in. The shortcodes are also listed at **Settings > TAAS Loan Program**.
@@ -160,13 +160,14 @@ Found under **Settings > TAAS Loan Program**:
 
 | Setting | What it does | Suggested for TAAS |
 | --- | --- | --- |
-| Make public (visible without login) | Lets anyone see the equipment list, not just logged-in members | **On.** Anyone can browse; checking out still needs a member login. |
+| Make public (visible without login) | Lets anyone see the equipment on a `[taas_loan_items]` page. A page with `[taas_loan_non_members]` is always public, and so are the item pages once there is one | **On.** Anyone can browse; checking out still needs a member login. |
 | Hide rating and comment form | Turns off member reviews | Your choice |
 | Join page | Where the **Join TAAS** button goes | Leave empty: it finds the `/join-taas/` page |
 | Login page | Where the **Log in to request** button goes | Leave empty: it finds the `/login/` page |
 | Telescope Loan Program Manager name | Shown with the title in emails to members, like "Name (Telescope Loan Program Manager)" | The manager's name. Empty shows only the title |
 | Telescope Loan Program Manager email | Who gets the email when a member requests an item. Separate several with commas | The Telescope Loan Program Manager's address. Empty uses the site admin email |
 | Mobile / Home phone field | Which [Participants Database](https://xnau.com/work/wordpress-plugins/participants-database/) fields go in the request email | Leave on **Automatic** if it shows the right fields |
+| Membership expiration date | Where to find when a member's TAAS membership expires: a Participants Database field, or Restrict Content Pro | Check that **Automatic** shows the right one |
 | Confirm requests to members | Emails the member that their request arrived and the Telescope Loan Program Manager will be in touch. Replying reaches the Telescope Loan Program Manager | **On** |
 | Send emails from | The address request emails come from (shown as "TAAS Loan Program") | Leave empty for `noreply@` this site's domain |
 | Send test email | Sends a sample request (with you as the member) to the Telescope Loan Program Manager email | Try it after saving |
@@ -187,6 +188,17 @@ On the command line: `wp taas-loan reset` (add `--keep-pictures` to keep the pic
 **Wait lists:** if every unit of a package is on loan or requested, its item page offers members a place on the wait list. Units with the same Package Number share one list. The bottom of the Lendings page shows each package's list in order, with contact details, and a **Check out** link when a unit is free. When a unit comes back, it's held for the first member in line, who gets an email. The website shows **On hold**, and only they can request it. If they leave the list or you **Remove** them, the next member gets the email. Requesting it or having it checked out takes a member off the list.
 
 The full step-by-step guide is in the admin at **TAAS Loan Program > Manual**.
+
+### Memberships
+
+Borrowers have to stay TAAS members while they have equipment.
+
+- **Lendings** shows each borrower's **Membership expires** date. An expired one is red. The date is looked up each time the page opens, so a renewal shows as soon as it's recorded.
+- Every morning around 6, the memberships of everyone who has a package are checked. If any has expired, the Telescope Loan Program Manager email gets one message listing them. Each expiration is emailed once; the date stays red on Lendings until they renew. A membership is good through its expiration date.
+- **Not on file** means no date was found. Members are matched by their WordPress account, or its email address in Participants Database.
+- WordPress runs daily jobs when someone visits the site, so on a quiet day the check can be late.
+
+**Contact** on a loan shows the borrower's email, phone numbers, address and membership, with a **Print** button. The address comes from the Participants Database fields `address`, `city`, `state` and `zip`.
 
 > **Note:** the Lendings list shows dates day first (`dd/mm/yyyy`).
 

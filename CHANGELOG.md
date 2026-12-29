@@ -4,6 +4,11 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+- **Lendings** shows when each borrower's TAAS membership expires, in red if it has expired. Dates come from Participants Database or Restrict Content Pro; choose which in the settings.
+- Memberships are checked every morning. If someone who has a package has expired, the Telescope Loan Program Manager gets an email, once for each expired membership.
+- Anyone can see the equipment on a page with `[taas_loan_non_members]`, and the item pages, even if **Make TAAS Loan Program public** is off. Visitors are asked to log in or join TAAS when they click **Request this item** or **Join the wait list**.
+- **Contact** button on every loan: shows the borrower's email, phone numbers, address and membership, with a **Print** button.
+
 ## [2.6.0] - 2026-12-29
 
 - New **Archive** page: **Export** downloads everything in the loan program as one file (packages, categories, loans, wait lists, package history, equipment, inventory sheets, settings and, if wanted, pictures). **Import** replaces everything with an archive, and is only for administrators. If an import fails, the data stays as it was. Also `wp taas-loan export` and `wp taas-loan import`.
