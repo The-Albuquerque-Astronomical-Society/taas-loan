@@ -58,7 +58,7 @@ It's based on the [Sharing Club](https://wordpress.org/plugins/sharing-club/) pl
    - **Title:** the item name (e.g. "8-inch Dobsonian")
    - **Description:** what's included, how to set it up, any care tips
    - **Featured image:** a photo of the item
-   - **Package Number:** the item's number, shown on **All packages** and its item page. Imported items already have their Vik Rent Items ID
+   - **Package Number:** the item's number, shown on **All packages** and its item page. Give units of the same item the same number
    - **Excerpt:** a private note for volunteers (e.g. inventory number). Members don't see it.
 3. Members can then browse the equipment at `https://your-site.com/shared_item/`, or on any page where you add the shortcode below.
 
@@ -70,15 +70,13 @@ Add this shortcode to any page or post (for example the existing Telescope Loan 
 [taas_loan_items]
 ```
 
-It works like the old Vik Rent Items pages:
-
 1. **Category cards:** a card with a picture and name for each category (Telescopes, Premium Eyepieces, Accessories).
 2. **Click a category:** the same page lists its items. Each has a picture, name, short description, an **In / Out / Requested** label and a **View details** button.
 3. **Click an item:** a clean item page with a big picture, the full description and its status. Members can **Request this item**. Visitors who aren't logged in can still see everything, plus a box with **Log in to request** and **Join TAAS** buttons.
 
 Borrowers' names are never shown. The old `/shared_item/` address and category addresses forward to this page.
 
-Category pictures and descriptions come from Vik Rent Items when you import. Categories without a picture use their first item's picture.
+Categories without a picture of their own use the sharpest picture of their items.
 
 Options:
 
@@ -106,66 +104,19 @@ The first two also take the options above. Links back from an item page go to th
 
 Site administrators can already use everything. For anyone else, an administrator goes to **Users**, edits the person and sets their **Role** to **Telescope Loan Program Manager**. They can then use every Loan Program screen and change its settings, but not the rest of the site's admin. Only administrators can use **Delete all data**.
 
-### Moving over from Vik Rent Items
-
-If the site already lists the equipment in **Vik Rent Items**, you can copy it all over instead of typing it in:
-
-1. Install and activate this plugin on the **same WordPress site** that runs Vik Rent Items.
-2. Go to **TAAS Loan Program > Import**.
-3. Check the preview, then click **Import**. It works in small batches with a progress message, so keep the page open until it finishes.
-
-For each item it copies the **name, description, categories, main picture and extra pictures**. The pictures go into the Media Library.
-
-- Vik Rent Items itself isn't changed, so you can keep it running until you're ready to switch.
-- It's safe to run again: items that were already imported are skipped, and any that are missing their picture get it.
-- If it stops part way (for example the connection drops), click **Import** again to carry on.
-- Each item's **Package Number** is its Vik Rent Items ID. Units of the same item share it.
-- Items hidden in Vik Rent Items come in as **drafts**.
-- An item with more than one unit (e.g. 2 identical Solar Binoculars) comes in as separate entries, "Solar Binoculars #1" and "#2", so each one can be lent out on its own. They share the same pictures.
-
-On the command line (WP-CLI), the same import is:
-
-```sh
-wp taas-loan import-vri --dry-run   # preview only
-wp taas-loan import-vri             # import
-```
-
 ## Equipment database
 
-**TAAS Loan Program > Equipment** lists every telescope, eyepiece and accessory TAAS owns. It's filled from the **Telescopes**, **Eyepieces** and **Accessories** tabs of the Loan Program Master spreadsheet:
+**TAAS Loan Program > Equipment** lists every telescope, eyepiece and accessory TAAS owns. Click an ID to change or delete it, or **Add equipment** to add one. An ID (e.g. `TLS1`) can't be changed once it's added.
 
-1. Click **Import spreadsheet**, choose the `.xlsx` file and click **Preview**.
-2. Check what will be added and updated, then click **Import**.
-
-- Rows are matched on **ID** (e.g. `TLS1`), so you can import again whenever the spreadsheet changes. The spreadsheet's values replace the ones in the database.
-- IDs with no description are skipped.
-- Equipment that's no longer in the spreadsheet is kept unless you tick the box to delete it.
-- The other tabs, which name borrowers, aren't read, and the file isn't kept on the website.
-- Packages and loans aren't changed.
-- Equipment is matched to packages by **Package Number**. A package's page lists its equipment by name under **In this package**; its edit screen also shows IDs, values and comments. If your theme has its own `single-shared_item.php`, add `TAAS_Loan_Equipment::render_item( $taas_package );` to it.
-- Column headings must be in the first row. Columns can be in any order.
-
-On the command line:
-
-```sh
-wp taas-loan import-equipment "Loan Program Master.xlsx" --dry-run   # preview only
-wp taas-loan import-equipment "Loan Program Master.xlsx"             # import (add --remove-missing to delete the rest)
-```
+Equipment is matched to packages by **Package Number**. A package's page lists its equipment by name under **In this package**; its edit screen also shows IDs, values and comments. If your theme has its own `single-shared_item.php`, add `TAAS_Loan_Equipment::render_item( $taas_package );` to it.
 
 ## Telescope numbers
 
-**TAAS Loan Program > Telescope Numbers** counts the telescope packages by type and size (like the spreadsheet's **Numbers** tab) and by tracking, with how many are available and on loan right now. Units that share a Package Number count as one package. Drafts aren't counted.
+**TAAS Loan Program > Telescope Numbers** counts the telescope packages by type and size and by tracking, with how many are available and on loan right now. Units that share a Package Number count as one package. Drafts aren't counted.
 
-It uses each package's **Type**, **Size** and **Tracking**, which are also shown on its website page. **Import spreadsheet** fills them in from the **Package** tab of the Loan Program Master spreadsheet, with a preview first:
-
-- Rows are matched to packages by **Package Number**. Rows without a Type, Size or Tracking are skipped, and the other columns, which name borrowers, aren't used.
-- The Type codes are D (Dobsonian), R (Refractor), S (SCT), B (Binoculars), M (Cat/Mak), N (Newtonian), SS (Smart Scope) and SP (Special).
-- Sizes up to 25 are inches; bigger ones are millimeters. Refractors with "Solar" in their name are counted separately.
-- You can also change them in the **Telescope** box on a package's edit screen. Importing again replaces them with the spreadsheet's values.
+It uses each package's **Type**, **Size** and **Tracking**, which are also shown on its website page. Set them in the **Telescope** box on the package's edit screen. Sizes up to 25 are inches; bigger ones are millimeters. Refractors with "Solar" in their name are counted separately.
 
 If your theme has its own `single-shared_item.php`, add `TAAS_Loan_Telescopes::render_item( $taas_post->ID );` to it.
-
-On the command line: `wp taas-loan import-telescopes "Loan Program Master.xlsx"` (with `--dry-run` to preview).
 
 ## Inventory sheets
 
@@ -175,22 +126,33 @@ On the command line: `wp taas-loan import-telescopes "Loan Program Master.xlsx"`
 - The edit page warns when a sheet and the equipment list disagree, e.g. an ID that belongs to another package.
 - The text under the logo is the same on every sheet, and can be changed at the bottom of the page.
 
-**Import spreadsheet** reads the `P-1`, `P-2`, ... tabs of the Loan Program Master spreadsheet, with a preview first. New sheets are ticked. Sheets that are different on the website are only replaced if you tick them, so edits made here aren't lost.
-
-On the command line: `wp taas-loan import-inventory "Loan Program Master.xlsx"` (with `--dry-run`, or `--replace` to replace sheets that are different).
-
 ## Package history
 
 **TAAS Loan Program > Package History** shows who had each package and when. Checkouts and returns on the website are added as they happen, including loans that were already on the website when this was installed (for those that had been returned, the due date is used, because the real day wasn't recorded).
 
-**Import spreadsheet** adds past loans from the **Package Loans** tab of the Loan Program Master spreadsheet, with a preview first:
+**Edit** changes a line's package, borrower or dates, and **Delete** removes it. Neither changes the loan on the Lendings page. Later changes to that loan don't undo it: an edited line only still gets its return date from the loan, and a deleted line doesn't come back.
 
-- Each package starts with a line like `Package 1 - Name`, followed by its loans: From, To and Name.
-- **An empty To date means the package is still out.** It's checked out on the website too, linked to the member's account if exactly one has that name. Otherwise the loan has only the name. No emails are sent.
-- Importing again updates past loans. Loans the website follows are never changed; the preview tells you if the spreadsheet disagrees.
-- Dates that look wrong are listed under **Please check**.
+## Archive
 
-On the command line: `wp taas-loan import-history "Loan Program Master.xlsx"` (with `--dry-run` or `--remove-missing`).
+**TAAS Loan Program > Archive** saves everything in the loan program to one `.zip` file, and can put it back.
+
+**Export** includes packages, categories, loans, requests, wait lists, package history, equipment, inventory sheets and settings. Pictures are included if you leave the box ticked, which makes a much bigger file. **The file has members' names and email addresses and who borrowed what, so keep it private.**
+
+**Import** replaces everything in the loan program, including settings, with what's in the archive. Only administrators can do it, and it can't be undone, so export first.
+
+- The whole archive is checked first. If the import fails, the data stays as it was.
+- No emails are sent.
+- Loans are linked to the member's account on this website, matched by account or email address. If there is none, the loan keeps the member's name; someone on a wait list is left off. Accounts themselves aren't in the archive.
+- Pictures already in the Media Library are used again. Others are added from the archive. None are deleted.
+- The private test link isn't in the archive.
+- A file bigger than the server's upload limit won't arrive. Raise the limit, or use the command line.
+
+```sh
+wp taas-loan export                       # or: wp taas-loan export backup.zip --without-pictures
+wp taas-loan import backup.zip            # asks first; add --yes to skip that
+```
+
+`archive.json` in the zip is plain text, so the data can be read without the plugin.
 
 ## Settings
 
@@ -212,7 +174,7 @@ Found under **Settings > TAAS Loan Program**:
 
 ### Starting over
 
-At the bottom of **Settings > TAAS Loan Program**, **Delete all data** permanently removes every item, loan record, category, piece of equipment, package history entry and inventory sheet, plus (if ticked) the pictures attached to items. Type `DELETE` to confirm. The three starting categories are then added again. Your settings, other pages and posts, and Vik Rent Items are not touched. Back up the site first: this can't be undone.
+At the bottom of **Settings > TAAS Loan Program**, **Delete all data** permanently removes every item, loan record, category, piece of equipment, package history entry and inventory sheet, plus (if ticked) the pictures attached to items. Type `DELETE` to confirm. The three starting categories are then added again. Your settings and other pages and posts are not touched. Export an **Archive** first: this can't be undone.
 
 On the command line: `wp taas-loan reset` (add `--keep-pictures` to keep the pictures).
 
@@ -270,7 +232,7 @@ Equipment items are a WordPress custom post type (`shared_item`) with their own 
 
 Wait list entries are also rows in `wp_comments`, with the type and status `taas_waitlist`. The lowest `comment_ID` is first in line.
 
-Equipment is in its own table, `wp_taas_equipment`, with one row per piece of gear. Package history is in `wp_taas_package_history`; rows with a `lending_id` follow that loan. A telescope's type, size and tracking are post meta (`_taas_telescope_type`, `_taas_telescope_size`, `_taas_telescope_tracking`). Inventory sheets are in `wp_taas_inventory`, one row per Package Number with its items as JSON.
+Equipment is in its own table, `wp_taas_equipment`, with one row per piece of gear. Package history is in `wp_taas_package_history`; rows with a `lending_id` follow that loan, unless its comment meta `taas_loan_history` says the row was `edited` or `deleted` by hand. A telescope's type, size and tracking are post meta (`_taas_telescope_type`, `_taas_telescope_size`, `_taas_telescope_tracking`). Inventory sheets are in `wp_taas_inventory`, one row per Package Number with its items as JSON.
 
 To add more fields to items or loans, use [Advanced Custom Fields](https://wordpress.org/plugins/advanced-custom-fields/).
 

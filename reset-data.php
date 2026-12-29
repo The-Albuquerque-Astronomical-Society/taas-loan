@@ -3,7 +3,7 @@
  * Delete all loan program data.
  *
  * Removes every item, loan record, category, equipment row, package history and inventory sheet, and optionally the pictures
- * attached to the items. Settings are kept. Vik Rent Items is not touched.
+ * attached to the items. Settings are kept.
  *
  * Admin: bottom of Settings > TAAS Loan Program
  * WP-CLI: wp taas-loan reset [--keep-pictures] [--yes]
@@ -192,7 +192,7 @@ class TAAS_Loan_Reset {
 			<?php
 			printf(
 				/* translators: 1: items, 2: loan records, 3: categories, 4: pictures, 5: equipment, 6: package history, 7: inventory sheets. */
-				esc_html__( 'Permanently deletes %1$d items, %2$d loan records, %3$d categories, %5$d pieces of equipment, %6$d package history entries, %7$d inventory sheets and %4$d pictures attached to items. Use it to start over, for example before importing again.', 'sharing-club' ),
+				esc_html__( 'Permanently deletes %1$d items, %2$d loan records, %3$d categories, %5$d pieces of equipment, %6$d package history entries, %7$d inventory sheets and %4$d pictures attached to items. Use it to start over.', 'sharing-club' ),
 				(int) $c['items'],
 				(int) $c['lendings'],
 				(int) $c['categories'],
@@ -203,7 +203,7 @@ class TAAS_Loan_Reset {
 			);
 			?>
 		</p>
-		<p><?php esc_html_e( 'Your settings are kept, and the three starting categories are added again. Vik Rent Items is not changed. This cannot be undone, so back up the site first.', 'sharing-club' ); ?></p>
+		<p><?php esc_html_e( 'Your settings are kept, and the three starting categories are added again. This cannot be undone, so export an archive first.', 'sharing-club' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::ACTION ); ?>" />
 			<?php wp_nonce_field( self::ACTION ); ?>

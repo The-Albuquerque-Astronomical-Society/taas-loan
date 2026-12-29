@@ -2,8 +2,7 @@
 /**
  * Package Numbers.
  *
- * Packages imported from Vik Rent Items use their Vik Rent Items ID. A number
- * typed on the edit screen replaces it, and gives one to packages added by hand.
+ * Units with the same number are one package.
  *
  * @package TAAS_Loan_Program
  */
@@ -17,8 +16,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class TAAS_Loan_Package {
 
-	/** Post meta with a number typed by hand. Not set when the Vik Rent Items ID is used. */
+	/** Post meta with the number. */
 	const META_KEY = '_taas_package_number';
+
+	/** Option set once old numbers have been moved to META_KEY. */
+	const MOVED_OPTION = 'taas_loan_package_numbers_moved';
 
 	/** Nonce action and form field name. */
 	const FIELD = 'taas_package_number';
@@ -27,11 +29,41 @@ class TAAS_Loan_Package {
 	 * Register hooks.
 	 */
 	public static function init() {
+		// Before anything looks up a number.
+		add_action( 'init', array( __CLASS__, 'move_old_numbers' ), 1 );
 		add_action( 'add_meta_boxes_shared_item', array( __CLASS__, 'add_box' ) );
 		add_action( 'save_post_shared_item', array( __CLASS__, 'save' ) );
 		// After the Availability column (20), so this one lands right next to the title.
 		add_filter( 'manage_shared_item_posts_columns', array( __CLASS__, 'add_column' ), 30 );
 		add_action( 'manage_shared_item_posts_custom_column', array( __CLASS__, 'render_column' ), 10, 2 );
+	}
+
+	/**
+	 * Versions before 2.6.0 kept the number of some packages under another key. Move
+	 * them, once, keeping any number that was typed by hand.
+	 */
+	public static function move_old_numbers() {
+		if ( get_option( self::MOVED_OPTION ) ) {
+			return;
+		}
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_results( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_taas_vri_item_id'" );
+		if ( $wpdb->last_error ) {
+			return;
+		}
+		foreach ( $rows as $row ) {
+			if ( '' === self::get( (int) $row->post_id ) && '' !== $row->meta_value ) {
+				update_post_meta( (int) $row->post_id, self::META_KEY, wp_slash( $row->meta_value ) );
+				if ( self::get( (int) $row->post_id ) !== $row->meta_value ) {
+					// Not saved. Try again on the next page load.
+					return;
+				}
+			}
+		}
+		delete_post_meta_by_key( '_taas_vri_item_id' );
+		delete_post_meta_by_key( '_taas_vri_unit' );
+		update_option( self::MOVED_OPTION, 1 );
 	}
 
 	/**
@@ -41,8 +73,7 @@ class TAAS_Loan_Package {
 	 * @return string Number, or '' if it has none.
 	 */
 	public static function get( $post_id ) {
-		$number = (string) get_post_meta( $post_id, self::META_KEY, true );
-		return '' !== $number ? $number : (string) get_post_meta( $post_id, TAAS_VRI_Importer::META_KEY, true );
+		return (string) get_post_meta( $post_id, self::META_KEY, true );
 	}
 
 	/**
@@ -65,11 +96,6 @@ class TAAS_Loan_Package {
 			esc_attr( self::get( $post->ID ) ),
 			esc_attr__( 'Package Number', 'sharing-club' )
 		);
-		$vri_id = (string) get_post_meta( $post->ID, TAAS_VRI_Importer::META_KEY, true );
-		if ( '' !== $vri_id ) {
-			/* translators: %s: Vik Rent Items ID. */
-			echo '<p class="description">' . esc_html( sprintf( __( 'Vik Rent Items ID: %s. Used when this is left empty.', 'sharing-club' ), $vri_id ) ) . '</p>';
-		}
 	}
 
 	/**
@@ -88,7 +114,7 @@ class TAAS_Loan_Package {
 			return;
 		}
 		$number = sanitize_text_field( wp_unslash( $_POST[ self::FIELD ] ) );
-		if ( '' === $number || (string) get_post_meta( $post_id, TAAS_VRI_Importer::META_KEY, true ) === $number ) {
+		if ( '' === $number ) {
 			delete_post_meta( $post_id, self::META_KEY );
 		} else {
 			update_post_meta( $post_id, self::META_KEY, wp_slash( $number ) );

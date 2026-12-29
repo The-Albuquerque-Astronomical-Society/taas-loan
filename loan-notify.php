@@ -1001,7 +1001,7 @@ class TAAS_Loan_Notify {
 		}
 
 		// Stored as 'off' when unticked, so it's on until someone turns it off.
-		$options['member_email'] = empty( $options['member_email'] ) ? 'off' : 'on';
+		$options['member_email'] = empty( $options['member_email'] ) || 'off' === $options['member_email'] ? 'off' : 'on';
 
 		$from = sanitize_email( trim( (string) ( $options['from_email'] ?? '' ) ) );
 		if ( is_email( $from ) ) {

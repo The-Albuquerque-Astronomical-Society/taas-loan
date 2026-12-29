@@ -81,15 +81,9 @@ class TAAS_Loan_Sorting {
 
 		switch ( $orderby ) {
 			case 'taas_package':
-				// Same rule as TAAS_Loan_Package::get(): the typed number, or else the Vik Rent Items ID.
 				$value = $wpdb->prepare(
-					"COALESCE(
-						NULLIF((SELECT MAX(meta_value) FROM {$wpdb->postmeta} WHERE post_id = {$wpdb->posts}.ID AND meta_key = %s), ''),
-						(SELECT MAX(meta_value) FROM {$wpdb->postmeta} WHERE post_id = {$wpdb->posts}.ID AND meta_key = %s),
-						''
-					)",
-					TAAS_Loan_Package::META_KEY,
-					TAAS_VRI_Importer::META_KEY
+					"COALESCE((SELECT MAX(meta_value) FROM {$wpdb->postmeta} WHERE post_id = {$wpdb->posts}.ID AND meta_key = %s), '')",
+					TAAS_Loan_Package::META_KEY
 				);
 				// By number first, so 9 comes before 10.
 				$order = "$value = '', $value + 0 $dir, $value $dir";

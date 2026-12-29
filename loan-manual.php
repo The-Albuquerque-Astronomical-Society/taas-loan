@@ -65,7 +65,7 @@ class TAAS_Loan_Manual {
 		$inventory = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Inventory::PAGE, 'Inventory Sheets' );
 		$numbers   = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Telescopes::PAGE, 'Telescope Numbers' );
 		$history   = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_History::PAGE, 'Package History' );
-		$import    = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_VRI_Importer::PAGE, 'Import' );
+		$archive   = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Archive::PAGE, 'Archive' );
 		$settings  = self::link( 'options-general.php?page=theme-settings', 'Settings > TAAS Loan Program' );
 		$days      = (int) TAAS_Loan_Checkout::DEFAULT_DAYS;
 		$allowed   = array(
@@ -108,6 +108,7 @@ class TAAS_Loan_Manual {
 				<li><a href="#website">What members see on the website</a></li>
 				<li><a href="#emails">Emails</a></li>
 				<li><a href="#settings">Settings</a></li>
+				<li><a href="#archive">Archive</a></li>
 				<li><a href="#trouble">Troubleshooting</a></li>
 			</ul>
 
@@ -179,7 +180,7 @@ class TAAS_Loan_Manual {
 			<ul>
 				<li><?php $a( $history ); ?> lists everyone who has had each package, newest first, with the dates and number of days. Pick a package or type a borrower's name to narrow it down.</li>
 				<li>It keeps itself up to date. A checkout adds a line, and marking the package <em>Returned</em> or <em>Damaged needs repair</em> fills in the day it came back.</li>
-				<li><strong>Import spreadsheet</strong> adds past loans from the Package Loans tab of the Loan Program Master file (.xlsx). You see a preview first. A loan with an empty <strong>To</strong> date is also checked out on the website, without sending emails. If no member account has that name, the loan shows only the name; pick the member with <em>Edit</em> on <?php $a( $lendings ); ?>.</li>
+				<li><strong>Edit</strong> changes a line's package, borrower or dates. <strong>Delete</strong> removes it from the history. Neither changes the loan on <?php $a( $lendings ); ?>, and a package that's still out has to be marked returned there.</li>
 				<li>Deleting a finished loan on <?php $a( $lendings ); ?> keeps its history. Deleting one that's still out removes it.</li>
 			</ul>
 
@@ -208,10 +209,10 @@ class TAAS_Loan_Manual {
 					<tr><th scope="row"><?php $a( $cats ); ?></th><td>The groups items are sorted into on the website (Telescopes, Eyepieces, and so on).</td></tr>
 					<tr><th scope="row">Restrict Access</th><td>From the Restrict Content Pro plugin, not the TAAS Loan Program. Sets which membership levels and roles can see loan items. Ask the site admin before changing it.</td></tr>
 					<tr><th scope="row">Re-Order</th><td>From the Post Types Order plugin. Drag items up and down to set a custom order, then click <strong>Update</strong>.</td></tr>
-					<tr><th scope="row"><?php $a( $equipment ); ?></th><td>Every telescope, eyepiece and accessory TAAS owns, brought in from the Loan Program Master spreadsheet (see <a href="#items">Adding and editing items</a>).</td></tr>
+					<tr><th scope="row"><?php $a( $equipment ); ?></th><td>Every telescope, eyepiece and accessory TAAS owns. Click an ID to edit it (see <a href="#items">Adding and editing items</a>).</td></tr>
 					<tr><th scope="row"><?php $a( $inventory ); ?></th><td>A printable list of everything in each telescope package (see <a href="#items">Adding and editing items</a>).</td></tr>
 					<tr><th scope="row"><?php $a( $numbers ); ?></th><td>How many telescope packages there are by type, size and tracking, and how many are available or on loan (see <a href="#items">Adding and editing items</a>).</td></tr>
-					<tr><th scope="row"><?php $a( $import ); ?></th><td>Copies equipment from the old Vik Rent Items system. Only needed once (see <a href="#items">Adding and editing items</a>).</td></tr>
+					<tr><th scope="row"><?php $a( $archive ); ?></th><td>Save all the data to a file, or put it back (see <a href="#archive">Archive</a>).</td></tr>
 					<tr><th scope="row">Manual</th><td>This page.</td></tr>
 				</tbody>
 			</table>
@@ -222,18 +223,17 @@ class TAAS_Loan_Manual {
 				<li><strong>Title:</strong> the item's name, for example "Apertura AD10 Dobsonian".</li>
 				<li><strong>Description:</strong> the full details members see on the item's page. The first 30 words are shown in lists.</li>
 				<li><strong>Featured image:</strong> the item's picture (in the right-hand column).</li>
-				<li><strong>Package Number:</strong> the item's number (right-hand column), shown on <?php $a( $objects ); ?> and the item's page. Items imported from Vik Rent Items already have their Vik Rent Items ID; type a number for new items.</li>
+				<li><strong>Package Number:</strong> the item's number (right-hand column), shown on <?php $a( $objects ); ?> and the item's page. Give units of the same item the same number.</li>
 				<li><strong>Telescope:</strong> for telescopes and binoculars, pick the Type and Tracking and type the Size (right-hand column). Leave them empty for anything else.</li>
 				<li><strong>Categories:</strong> tick the group it belongs in (right-hand column).</li>
 				<li>Click <strong>Publish</strong> (or <strong>Update</strong>).</li>
 			</ol>
 			<p><strong>Several of the same item?</strong> Add one entry per unit, named "Name #1", "Name #2" and so on, so each can be lent separately.</p>
 			<p><strong>Removing an item:</strong> on <?php $a( $objects ); ?>, hover over it and click <em>Trash</em>. It disappears from the website.</p>
-			<p><strong>Categories:</strong> the program starts with Telescopes, Premium Eyepieces and Accessories. On <?php $a( $cats ); ?> you can add, rename or describe a category. The website shows a picture for each category: the one brought over by Import, or else the picture of its first item.</p>
-			<p><strong>Equipment:</strong> <?php $a( $equipment ); ?> lists each piece of gear with its ID, package or location, and value. To fill or update it, click <strong>Import spreadsheet</strong>, choose the Loan Program Master file (.xlsx), check the preview and click <strong>Import</strong>. It uses the Telescopes, Eyepieces and Accessories tabs and matches on ID, so you can import again whenever the spreadsheet changes. Packages and loans are not changed. Equipment with a package's number is listed on that package's edit screen, and by name under <strong>In this package</strong> on its website page.</p>
-			<p><strong>Inventory sheets:</strong> <?php $a( $inventory ); ?> lists everything that belongs in each telescope package. Click <em>Edit</em> to add, change, move or remove items, then <strong>Save sheet</strong>. Pick an ID for telescopes, eyepieces and accessories, or leave Item empty and type anything else. Click <em>Print</em> for one sheet or <strong>Print all</strong> for every package. <strong>Import spreadsheet</strong> brings in the P-1, P-2 and other inventory tabs; sheets you changed here are kept unless you tick them.</p>
-			<p><strong>Telescope Numbers:</strong> <?php $a( $numbers ); ?> counts the telescope packages. Its <strong>Import spreadsheet</strong> button copies the Type, Size and Tracking columns of the Package tab to the packages with the same Package Number, after a preview. You can import again whenever the spreadsheet changes; it replaces what was typed by hand.</p>
-			<p><strong>Import:</strong> <?php $a( $import ); ?> copies names, descriptions, categories and pictures from Vik Rent Items. Running it again is safe: it skips items it already brought over and fills in missing pictures.</p>
+			<p><strong>Categories:</strong> the program starts with Telescopes, Premium Eyepieces and Accessories. On <?php $a( $cats ); ?> you can add, rename or describe a category. The website shows a picture for each category: its own picture if it has one, or else the sharpest picture of its items.</p>
+			<p><strong>Equipment:</strong> <?php $a( $equipment ); ?> lists each piece of gear with its ID, package or location, and value. Click an ID to change or delete it, or <strong>Add equipment</strong> to add one. Equipment with a package's number is listed on that package's edit screen, and by name under <strong>In this package</strong> on its website page.</p>
+			<p><strong>Inventory sheets:</strong> <?php $a( $inventory ); ?> lists everything that belongs in each telescope package. Click <em>Edit</em> to add, change, move or remove items, then <strong>Save sheet</strong>. Pick an ID for telescopes, eyepieces and accessories, or leave Item empty and type anything else. Click <em>Print</em> for one sheet or <strong>Print all</strong> for every package.</p>
+			<p><strong>Telescope Numbers:</strong> <?php $a( $numbers ); ?> counts the telescope packages. It uses the Type, Size and Tracking in the <strong>Telescope</strong> box of each package's edit screen.</p>
 
 			<h2 id="website">What members see on the website</h2>
 			<ul>
@@ -270,7 +270,15 @@ class TAAS_Loan_Manual {
 				<li><strong>Send test email</strong> and <strong>Private test link:</strong> check that emails arrive (see <a href="#trouble">Troubleshooting</a>).</li>
 				<li><strong>Delete all data</strong> (bottom of the page): removes every item, category and loan to start over with the three starting categories. Only site administrators see it.</li>
 			</ul>
-			<p class="taas-warn"><strong>Delete all data cannot be undone.</strong> Back up the site first.</p>
+			<p class="taas-warn"><strong>Delete all data cannot be undone.</strong> Export an archive first.</p>
+
+			<h2 id="archive">Archive</h2>
+			<ul>
+				<li>On <?php $a( $archive ); ?>, click <strong>Export</strong> to download everything in the loan program as one file: packages, loans, wait lists, history, equipment, inventory sheets, settings and pictures. Doing this regularly gives you something to go back to.</li>
+				<li>The file has members' names and email addresses and who borrowed what. Keep it somewhere private.</li>
+				<li><strong>Import</strong> puts the loan program back to how it was when the archive was made. It replaces everything that's there now, so only a site administrator can do it. Export first. No emails are sent.</li>
+				<li>Members' accounts aren't in the archive. A loan whose member has no account any more keeps their name.</li>
+			</ul>
 
 			<h2 id="trouble">Troubleshooting</h2>
 			<h3>Request emails aren't arriving</h3>
