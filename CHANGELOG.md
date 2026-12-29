@@ -4,6 +4,8 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-29
+
 - New **Archive** page: **Export** downloads everything in the loan program as one file (packages, categories, loans, wait lists, package history, equipment, inventory sheets, settings and, if wanted, pictures). **Import** replaces everything with an archive, and is only for administrators. If an import fails, the data stays as it was. Also `wp taas-loan export` and `wp taas-loan import`.
 - The **Equipment** lists can be edited: click an ID to change or delete it, or **Add equipment** to add a telescope, eyepiece or accessory.
 - **Package History** lines can be edited and deleted. The loans on the Lendings page aren't changed.
