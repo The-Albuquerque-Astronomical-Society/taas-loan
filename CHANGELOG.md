@@ -4,6 +4,8 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-29
+
 - Three new shortcodes, one page for each group: **`[taas_loan_members]`** (a member's own loans and the equipment to request), **`[taas_loan_non_members]`** (the equipment to browse, with Log in and Join TAAS buttons) and **`[taas_loan_manager]`** (links to every Loan Program menu item and the settings).
 - New **Telescope Loan Program Manager** role, for running the loan program without being a site administrator. It can use every Loan Program screen and change its settings, but only administrators can use **Delete all data**.
 - The settings page lists the shortcodes and the page each one is on.
