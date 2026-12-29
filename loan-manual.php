@@ -32,7 +32,7 @@ class TAAS_Loan_Manual {
 			'edit.php?post_type=shared_item',
 			__( 'TAAS Loan Program Manual', 'sharing-club' ),
 			__( 'Manual', 'sharing-club' ),
-			'manage_options',
+			TAAS_Loan_Access::CAP,
 			self::PAGE,
 			array( __CLASS__, 'render' )
 		);
@@ -53,7 +53,7 @@ class TAAS_Loan_Manual {
 	 * The manual.
 	 */
 	public static function render() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TAAS_Loan_Access::CAP ) ) {
 			return;
 		}
 		$objects   = self::link( 'edit.php?post_type=shared_item', 'All packages' );
@@ -239,6 +239,7 @@ class TAAS_Loan_Manual {
 			<ul>
 				<li>The equipment list is on the page that has the <code>[taas_loan_items]</code> shortcode. It shows category cards; clicking one lists its items with a picture, a short description and the In / Out / Requested / Being repaired label.</li>
 				<li>Shortcode options: <code>view="list"</code> (one list, no cards), <code>view="grid"</code> (picture cards grouped by category), <code>category="telescopes,eyepieces"</code> (only those categories, in that order), <code>status="no"</code> (hide the labels).</li>
+				<li>There is also a shortcode for each group: <code>[taas_loan_members]</code> (a member's own loans, and the equipment), <code>[taas_loan_non_members]</code> (the equipment, with Log in and Join TAAS buttons) and <code>[taas_loan_manager]</code> (links to every screen in this manual). They're listed in <?php $a( $settings ); ?>.</li>
 				<li>Each item page shows the picture, the Package Number, the description, a telescope's type, size and tracking, and a <strong>Request this item</strong> button for logged-in members when the item is available. Visitors who aren't logged in get <strong>Log in to request</strong> and <strong>Join TAAS</strong> buttons instead.</li>
 				<li><strong>Reviews:</strong> only members who borrowed an item can leave a written review and star rating on its page. You can turn reviews off in <?php $a( $settings ); ?> (<em>Hide the comment form</em>).</li>
 			</ul>
@@ -267,7 +268,7 @@ class TAAS_Loan_Manual {
 				<li><strong>Send emails from:</strong> the address emails come from. Use an address at this site's domain so emails aren't marked as spam.</li>
 				<li><strong>Phone fields:</strong> which Participants Database fields hold members' phone numbers. Members are matched by their WordPress account email.</li>
 				<li><strong>Send test email</strong> and <strong>Private test link:</strong> check that emails arrive (see <a href="#trouble">Troubleshooting</a>).</li>
-				<li><strong>Delete all data</strong> (bottom of the page): removes every item, category and loan to start over with the three starting categories.</li>
+				<li><strong>Delete all data</strong> (bottom of the page): removes every item, category and loan to start over with the three starting categories. Only site administrators see it.</li>
 			</ul>
 			<p class="taas-warn"><strong>Delete all data cannot be undone.</strong> Back up the site first.</p>
 

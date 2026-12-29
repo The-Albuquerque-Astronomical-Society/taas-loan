@@ -11,6 +11,8 @@
  *     category="telescopes,accessories"  Only these categories (slugs), in this order.
  *     status="no"                        Hide the In / Out status.
  *
+ * The member, non-member and manager shortcodes are in access.php.
+ *
  * @package TAAS_Loan_Program
  */
 
@@ -29,8 +31,13 @@ class TAAS_Loan_Shortcodes {
 	/** Query string key for the category shown on the loan program page. */
 	const CAT_PARAM = 'loan_cat';
 
-	/** Option that remembers which page holds the shortcode. */
-	const PAGE_OPTION = 'taas_loan_page_id';
+	/** Options that remember which page holds each shortcode. */
+	const PAGE_OPTIONS = array(
+		'taas_loan_items'             => 'taas_loan_page_id',
+		TAAS_Loan_Access::MEMBERS     => 'taas_loan_members_page_id',
+		TAAS_Loan_Access::NON_MEMBERS => 'taas_loan_non_members_page_id',
+		TAAS_Loan_Access::MANAGER     => 'taas_loan_manager_page_id',
+	);
 
 	/** Term meta with a category's picture (attachment ID). */
 	const TERM_IMAGE = 'taas_image_id';
@@ -47,6 +54,7 @@ class TAAS_Loan_Shortcodes {
 	public static function init() {
 		add_shortcode( 'taas_loan_items', array( __CLASS__, 'items' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'redirect_archives' ) );
+		add_action( 'save_post', array( __CLASS__, 'page_saved' ), 10, 2 );
 	}
 
 	/* ------------------------------------------------------------------
@@ -210,6 +218,66 @@ class TAAS_Loan_Shortcodes {
 	}
 
 	/**
+	 * The published page that has a shortcode, or 0 if unknown.
+	 *
+	 * @param string $tag Shortcode.
+	 * @return int
+	 */
+	public static function page_with( $tag ) {
+		$page_id = (int) get_option( self::PAGE_OPTIONS[ $tag ] );
+		return $page_id && 'publish' === get_post_status( $page_id ) ? $page_id : 0;
+	}
+
+	/**
+	 * Remember the page being shown as the one with this shortcode, so item pages can link back to it.
+	 *
+	 * @param string $tag Shortcode.
+	 */
+	public static function remember_page( $tag ) {
+		if ( is_singular() && get_the_ID() && (int) get_option( self::PAGE_OPTIONS[ $tag ] ) !== (int) get_the_ID() ) {
+			update_option( self::PAGE_OPTIONS[ $tag ], (int) get_the_ID(), false );
+		}
+	}
+
+	/**
+	 * A page was saved: remember the shortcodes it has, and forget it for the ones it no longer has.
+	 *
+	 * @param int     $post_id Page.
+	 * @param WP_Post $post    Page.
+	 */
+	public static function page_saved( $post_id, $post ) {
+		if ( 'publish' !== $post->post_status || self::POST_TYPE === $post->post_type ) {
+			return;
+		}
+		foreach ( self::PAGE_OPTIONS as $tag => $option ) {
+			if ( has_shortcode( $post->post_content, $tag ) ) {
+				update_option( $option, (int) $post_id, false );
+			} elseif ( (int) get_option( $option ) === (int) $post_id ) {
+				delete_option( $option );
+			}
+		}
+	}
+
+	/**
+	 * The equipment page for whoever is looking: the member page for members,
+	 * the non-member page for visitors, or else the page with [taas_loan_items].
+	 *
+	 * @return int Page ID, or 0 if there is none.
+	 */
+	private static function loan_page_id() {
+		$tags = is_user_logged_in()
+			? array( TAAS_Loan_Access::MEMBERS, 'taas_loan_items', TAAS_Loan_Access::NON_MEMBERS )
+			: array( TAAS_Loan_Access::NON_MEMBERS, 'taas_loan_items' );
+		foreach ( $tags as $tag ) {
+			$page_id = self::page_with( $tag );
+			if ( $page_id ) {
+				return $page_id;
+			}
+		}
+		return 0;
+	}
+
+	/**
 	 * URL of the loan program page (the page with the shortcode), optionally for one category.
 	 *
 	 * Falls back to the plain item archive if no page has the shortcode yet.
@@ -218,8 +286,8 @@ class TAAS_Loan_Shortcodes {
 	 * @return string
 	 */
 	public static function loan_page_url( $category_slug = '' ) {
-		$page_id = (int) get_option( self::PAGE_OPTION );
-		$url     = ( $page_id && 'publish' === get_post_status( $page_id ) ) ? get_permalink( $page_id ) : get_post_type_archive_link( self::POST_TYPE );
+		$page_id = self::loan_page_id();
+		$url     = $page_id ? get_permalink( $page_id ) : get_post_type_archive_link( self::POST_TYPE );
 		if ( $category_slug ) {
 			$url = add_query_arg( self::CAT_PARAM, $category_slug, $url );
 		}
@@ -333,8 +401,7 @@ class TAAS_Loan_Shortcodes {
 	 * Send the plain item archive and category archives to the loan program page.
 	 */
 	public static function redirect_archives() {
-		$page_id = (int) get_option( self::PAGE_OPTION );
-		if ( ! $page_id || 'publish' !== get_post_status( $page_id ) ) {
+		if ( ! self::loan_page_id() ) {
 			return;
 		}
 		if ( is_post_type_archive( self::POST_TYPE ) ) {
@@ -359,22 +426,8 @@ class TAAS_Loan_Shortcodes {
 	 * @return string
 	 */
 	public static function items( $atts ) {
-		$atts = shortcode_atts(
-			array(
-				'view'     => 'categories',
-				'category' => '',
-				'status'   => 'yes',
-			),
-			$atts,
-			'taas_loan_items'
-		);
-
 		self::enqueue_style();
-
-		// Remember this page so item pages can link back to it.
-		if ( is_singular() && get_the_ID() && (int) get_option( self::PAGE_OPTION ) !== (int) get_the_ID() ) {
-			update_option( self::PAGE_OPTION, (int) get_the_ID(), false );
-		}
+		self::remember_page( 'taas_loan_items' );
 
 		if ( ! is_user_logged_in() && ! scwp_get_option( 'public' ) ) {
 			return '<p class="taas-loan-login">' . sprintf(
@@ -383,6 +436,26 @@ class TAAS_Loan_Shortcodes {
 				esc_url( self::login_url( get_permalink() ) )
 			) . '</p>';
 		}
+		return self::listing( $atts, 'taas_loan_items' );
+	}
+
+	/**
+	 * The equipment, as category cards, a list or a grid.
+	 *
+	 * @param array|string $atts Shortcode attributes.
+	 * @param string       $tag  Shortcode.
+	 * @return string
+	 */
+	public static function listing( $atts, $tag ) {
+		$atts = shortcode_atts(
+			array(
+				'view'     => 'categories',
+				'category' => '',
+				'status'   => 'yes',
+			),
+			$atts,
+			$tag
+		);
 
 		$show_status = ! in_array( strtolower( $atts['status'] ), array( 'no', 'false', '0', 'off' ), true );
 		$terms       = self::terms( $atts['category'] );

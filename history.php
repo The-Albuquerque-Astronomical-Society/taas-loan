@@ -561,7 +561,7 @@ class TAAS_Loan_History {
 			'edit.php?post_type=shared_item',
 			__( 'Package History', 'sharing-club' ),
 			__( 'Package History', 'sharing-club' ),
-			'manage_options',
+			TAAS_Loan_Access::CAP,
 			self::PAGE,
 			array( __CLASS__, 'render_page' )
 		);
@@ -637,7 +637,7 @@ class TAAS_Loan_History {
 	 * Show the Package History page.
 	 */
 	public static function render_page() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TAAS_Loan_Access::CAP ) ) {
 			return;
 		}
 		echo '<div class="wrap">';

@@ -499,6 +499,54 @@ article .entry-header.entry-header{
     background: #faf6ec;
 }
 
+/* Member page: own loans */
+.taas-loan-mine {
+    margin-bottom: 2em;
+}
+
+/* Manager page: links to the admin screens */
+.taas-loan .taas-loan-screens {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+    margin: 0.5em 0 2em;
+    padding: 0;
+    list-style: none;
+}
+.taas-loan-screens li {
+    margin: 0;
+    padding: 0;
+}
+.taas-loan .taas-loan-screens a {
+    display: block;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 14px 18px;
+    border: 1px solid var(--taas-loan-border);
+    border-radius: 4px;
+    background: #fff;
+    color: #111;
+    text-decoration: none;
+}
+.taas-loan .taas-loan-screens a:hover,
+.taas-loan .taas-loan-screens a:focus {
+    border-color: var(--taas-loan-accent);
+}
+.taas-loan-screens strong,
+.taas-loan-screens span {
+    display: block;
+}
+.taas-loan-screens strong {
+    color: var(--taas-loan-accent);
+}
+.taas-loan-screens span {
+    color: #595959;
+    font-size: 0.9em;
+}
+.taas-loan > .taas-loan-callout {
+    margin-bottom: 1.5em;
+}
+
 /* "Log in / Join" box */
 .taas-loan-callout {
     padding: 1.2em 1.4em;

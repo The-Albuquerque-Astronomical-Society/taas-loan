@@ -375,7 +375,7 @@ class TAAS_Loan_Inventory {
 			'edit.php?post_type=shared_item',
 			__( 'Inventory Sheets', 'sharing-club' ),
 			__( 'Inventory Sheets', 'sharing-club' ),
-			'manage_options',
+			TAAS_Loan_Access::CAP,
 			self::PAGE,
 			array( __CLASS__, 'render_page' )
 		);
@@ -442,7 +442,7 @@ class TAAS_Loan_Inventory {
 	 * Add the box to the package edit screen.
 	 */
 	public static function add_box() {
-		if ( current_user_can( 'manage_options' ) ) {
+		if ( current_user_can( TAAS_Loan_Access::CAP ) ) {
 			add_meta_box( 'taas-inventory', __( 'Inventory sheet', 'sharing-club' ), array( __CLASS__, 'render_box' ), 'shared_item', 'side' );
 		}
 	}
@@ -583,7 +583,7 @@ class TAAS_Loan_Inventory {
 	 * Show the Inventory Sheets page.
 	 */
 	public static function render_page() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TAAS_Loan_Access::CAP ) ) {
 			return;
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only chooses what to show.
@@ -866,7 +866,7 @@ class TAAS_Loan_Inventory {
 	 * The printable page: one sheet, or all of them with a page each.
 	 */
 	public static function render_print() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TAAS_Loan_Access::CAP ) ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'sharing-club' ), 403 );
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only chooses what to show.

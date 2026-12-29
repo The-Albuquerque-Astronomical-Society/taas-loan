@@ -40,7 +40,7 @@ class TAAS_Loan_Checkout {
 			'edit.php?post_type=shared_item',
 			__( 'Check out an item', 'sharing-club' ),
 			__( 'Check out', 'sharing-club' ),
-			'manage_options',
+			TAAS_Loan_Access::CAP,
 			self::PAGE,
 			array( __CLASS__, 'render' )
 		);
@@ -82,7 +82,7 @@ class TAAS_Loan_Checkout {
 	 * Save a checkout from the form, email everyone, and go back to the form.
 	 */
 	public static function handle() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TAAS_Loan_Access::CAP ) ) {
 			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'sharing-club' ) );
 		}
 		check_admin_referer( self::ACTION );
@@ -320,7 +320,7 @@ class TAAS_Loan_Checkout {
 	 * The checkout form.
 	 */
 	public static function render() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TAAS_Loan_Access::CAP ) ) {
 			return;
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only pre-fills the form.
