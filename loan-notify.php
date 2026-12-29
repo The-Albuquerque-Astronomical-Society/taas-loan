@@ -1026,7 +1026,7 @@ class TAAS_Loan_Notify {
 	 * Send a sample request email to the Telescope Loan Program Manager.
 	 */
 	public static function handle_test_email() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TAAS_Loan_Access::CAP ) ) {
 			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'sharing-club' ) );
 		}
 		check_admin_referer( self::TEST_ACTION );
@@ -1165,7 +1165,7 @@ class TAAS_Loan_Notify {
 	 * Replace the private test link, so the old one stops working.
 	 */
 	public static function handle_reset_link() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TAAS_Loan_Access::CAP ) ) {
 			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'sharing-club' ) );
 		}
 		check_admin_referer( self::RESET_ACTION );

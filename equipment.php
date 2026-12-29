@@ -158,7 +158,7 @@ class TAAS_Loan_Equipment {
 	 * Add the Equipment box to the package edit screen.
 	 */
 	public static function add_box() {
-		if ( current_user_can( 'manage_options' ) ) {
+		if ( current_user_can( TAAS_Loan_Access::CAP ) ) {
 			add_meta_box( 'taas-package-equipment', __( 'Equipment in this package', 'sharing-club' ), array( __CLASS__, 'render_box' ), 'shared_item', 'normal', 'high' );
 		}
 	}
@@ -603,7 +603,7 @@ class TAAS_Loan_Equipment {
 			'edit.php?post_type=shared_item',
 			__( 'Equipment', 'sharing-club' ),
 			__( 'Equipment', 'sharing-club' ),
-			'manage_options',
+			TAAS_Loan_Access::CAP,
 			self::PAGE,
 			array( __CLASS__, 'render_page' )
 		);
@@ -638,7 +638,7 @@ class TAAS_Loan_Equipment {
 	 * @param string $action Form action.
 	 */
 	public static function check( $action ) {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TAAS_Loan_Access::CAP ) ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'sharing-club' ), 403 );
 		}
 		check_admin_referer( $action );
@@ -714,7 +714,7 @@ class TAAS_Loan_Equipment {
 	 * Show the Equipment page.
 	 */
 	public static function render_page() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TAAS_Loan_Access::CAP ) ) {
 			return;
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only chooses what to show.

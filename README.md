@@ -92,6 +92,20 @@ Options:
 
 In the block editor, add a **Shortcode** block and paste it in.
 
+### A page for each group
+
+| Shortcode | For | What it shows |
+| --- | --- | --- |
+| `[taas_loan_members]` | Members | Their own loans, requests and wait list places, then the equipment to request. Visitors are asked to log in or join |
+| `[taas_loan_non_members]` | Visitors | The equipment to browse, with **Log in** and **Join TAAS** buttons. Needs **Make public** to be on |
+| `[taas_loan_manager]` | Telescope Loan Program Manager | Links to every Loan Program menu item and the settings |
+
+The first two also take the options above. Links back from an item page go to the member page for members and the non-member page for visitors. A "member" is anyone who is logged in. The shortcodes are also listed at **Settings > TAAS Loan Program**.
+
+### Giving the manager access
+
+Site administrators can already use everything. For anyone else, an administrator goes to **Users**, edits the person and sets their **Role** to **Telescope Loan Program Manager**. They can then use every Loan Program screen and change its settings, but not the rest of the site's admin. Only administrators can use **Delete all data**.
+
 ### Moving over from Vik Rent Items
 
 If the site already lists the equipment in **Vik Rent Items**, you can copy it all over instead of typing it in:

@@ -502,7 +502,7 @@ class TAAS_Loan_Waitlist {
 	 * Remove link on the Lendings page.
 	 */
 	public static function handle_remove() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TAAS_Loan_Access::CAP ) ) {
 			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'sharing-club' ) );
 		}
 		$entry_id = isset( $_GET['entry'] ) ? absint( $_GET['entry'] ) : 0;

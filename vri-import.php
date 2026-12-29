@@ -673,7 +673,7 @@ class TAAS_VRI_Importer {
 			'edit.php?post_type=' . self::POST_TYPE,
 			__( 'Import from Vik Rent Items', 'sharing-club' ),
 			__( 'Import', 'sharing-club' ),
-			'manage_options',
+			TAAS_Loan_Access::CAP,
 			self::PAGE,
 			array( __CLASS__, 'render_page' )
 		);
@@ -719,7 +719,7 @@ class TAAS_VRI_Importer {
 	 * Import one batch (called repeatedly by the Import page).
 	 */
 	public static function ajax_batch() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TAAS_Loan_Access::CAP ) ) {
 			wp_send_json_error( array( 'message' => __( 'You are not allowed to do this.', 'sharing-club' ) ), 403 );
 		}
 		check_ajax_referer( self::ACTION, 'nonce' );
@@ -758,7 +758,7 @@ class TAAS_VRI_Importer {
 	 * Show the Import page.
 	 */
 	public static function render_page() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TAAS_Loan_Access::CAP ) ) {
 			return;
 		}
 

@@ -59,7 +59,7 @@ if ( ! class_exists( 'SCWP_Theme_Options' ) ) {
 			add_options_page(
 				esc_html__( 'TAAS Loan Program', 'sharing-club' ),
 				esc_html__( 'TAAS Loan Program', 'sharing-club' ),
-				'manage_options',
+				TAAS_Loan_Access::CAP,
 				'theme-settings',
 				array( 'SCWP_Theme_Options', 'create_admin_page' )
 			);
@@ -143,6 +143,10 @@ if ( ! class_exists( 'SCWP_Theme_Options' ) ) {
 			<div class="wrap">
 
 				<h1><?php esc_html_e( 'TAAS Loan Program', 'sharing-club' ); ?></h1>
+
+				<?php TAAS_Loan_Access::render_settings(); ?>
+
+				<h2><?php esc_html_e( 'Settings', 'sharing-club' ); ?></h2>
 
 				<form method="post" action="options.php">
 

@@ -5,7 +5,7 @@ Plugin URI: https://github.com/The-Albuquerque-Astronomical-Society/taas-loan
 Update URI: false
 Description: Share books, dvd, tools, toys or any object with your community. Your users can easily lend, borrow and rate items and you know who borrowed what. Based on the Sharing Club plugin (https://wordpress.org/plugins/sharing-club/) by Manu Z. (netdelight).
 Author: Jim Fordice
-Version: 2.4.0
+Version: 2.5.0
 Requires at least: 7.1
 Requires PHP: 7.4
 Text Domain: sharing-club
@@ -230,6 +230,13 @@ function scwp_init() {
                 ),
                 'hierarchical' => true,
                 'show_admin_column' => true,
+                // The manager role can't edit posts, so don't use WordPress's own category capabilities.
+                'capabilities' => array(
+                    'manage_terms' => TAAS_Loan_Access::CAP,
+                    'edit_terms' => TAAS_Loan_Access::CAP,
+                    'delete_terms' => TAAS_Loan_Access::CAP,
+                    'assign_terms' => 'edit_shared_item',
+                ),
             )
         );
 
@@ -249,17 +256,17 @@ function scwp_display_lending_table(){
     require_once plugin_dir_path( __FILE__ ) . 'admin-lending-table-display.php';
 }
 function scwp_display_lending_form(){
-    if ( current_user_can( 'manage_options' ) ) {
+    if ( current_user_can( TAAS_Loan_Access::CAP ) ) {
         require_once plugin_dir_path( __FILE__ ) . 'admin-lending-form-display.php';
     }
 }
 function scwp_add_menu_item(){
-    if ( current_user_can( 'manage_options' ) ) {
+    if ( current_user_can( TAAS_Loan_Access::CAP ) ) {
         add_submenu_page(
             'edit.php?post_type=shared_item', 
             __('Lendings', 'sharing-club'), 
             __('Lendings', 'sharing-club'), 
-            'activate_plugins', 
+            TAAS_Loan_Access::CAP, 
             'display_lending_table', 
             'scwp_display_lending_table'
         );
@@ -267,7 +274,7 @@ function scwp_add_menu_item(){
             null, // parent slug
             __('Lending form', 'sharing-club'),     // page title
             __('Lending form', 'sharing-club'),     // menu title
-            'activate_plugins',   // capability
+            TAAS_Loan_Access::CAP,   // capability
             'display_lending_form',     // menu slug
             'scwp_display_lending_form' // callback function
         );
@@ -366,6 +373,9 @@ function scwp_process_data(){
     }
 }
 add_action( 'template_redirect', 'scwp_process_data' );
+
+// MANAGER ROLE, AND MEMBER, NON-MEMBER AND MANAGER PAGES
+require_once plugin_dir_path( __FILE__ ) . 'access.php';
 
 // ADMIN OPTION PAGE
 require_once plugin_dir_path( __FILE__ ) . 'admin-options.php';

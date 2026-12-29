@@ -42,7 +42,7 @@ class TAAS_Loan_Availability {
 	 * @return array
 	 */
 	public static function add_column( $columns ) {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TAAS_Loan_Access::CAP ) ) {
 			return $columns;
 		}
 		$out = array();
@@ -130,7 +130,7 @@ class TAAS_Loan_Availability {
 	 * Save a change from the dropdown.
 	 */
 	public static function ajax() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( TAAS_Loan_Access::CAP ) ) {
 			wp_send_json_error( __( 'Sorry, you are not allowed to do that.', 'sharing-club' ), 403 );
 		}
 		check_ajax_referer( self::ACTION );
@@ -225,7 +225,7 @@ class TAAS_Loan_Availability {
 	 */
 	public static function script() {
 		$screen = get_current_screen();
-		if ( ! $screen || 'edit-shared_item' !== $screen->id || ! current_user_can( 'manage_options' ) ) {
+		if ( ! $screen || 'edit-shared_item' !== $screen->id || ! current_user_can( TAAS_Loan_Access::CAP ) ) {
 			return;
 		}
 		$users = get_users(
