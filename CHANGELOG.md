@@ -4,6 +4,8 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-29
+
 - **Lendings** shows when each borrower's TAAS membership expires, in red if it has expired. Dates come from Participants Database or Restrict Content Pro; choose which in the settings.
 - Memberships are checked every morning. If someone who has a package has expired, the Telescope Loan Program Manager gets an email, once for each expired membership.
 - Anyone can see the equipment on a page with `[taas_loan_non_members]`, and the item pages, even if **Make TAAS Loan Program public** is off. Visitors are asked to log in or join TAAS when they click **Request this item** or **Join the wait list**.
