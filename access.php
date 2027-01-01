@@ -235,6 +235,30 @@ class TAAS_Loan_Access {
 	}
 
 	/**
+	 * What's requested, on loan, in repair and available now, for the manager page.
+	 *
+	 * @return string HTML.
+	 */
+	private static function right_now() {
+		$counts     = array_count_values( wp_list_pluck( TAAS_Loan_Shortcodes::loans(), 'status' ) );
+		$telescopes = TAAS_Loan_Telescopes::right_now();
+		// Telescopes being repaired can't be lent, so they don't count.
+		$usable = $telescopes['in'] + $telescopes['out'] + $telescopes['other'];
+		$stats  = array(
+			__( 'Requested', 'sharing-club' )                     => isset( $counts['requested'] ) ? $counts['requested'] : 0,
+			__( 'On loan', 'sharing-club' )                       => isset( $counts['out'] ) ? $counts['out'] : 0,
+			__( 'Being repaired', 'sharing-club' )                => isset( $counts['repair'] ) ? $counts['repair'] : 0,
+			__( 'Telescopes available for loan', 'sharing-club' ) => $telescopes['in'],
+			__( 'Telescope packages on loan', 'sharing-club' )    => $usable ? round( 100 * $telescopes['out'] / $usable ) . '%' : '—',
+		);
+		$html   = '<div class="taas-loan-now"><h2 class="taas-loan-heading">' . esc_html__( 'Right now', 'sharing-club' ) . '</h2><ul>';
+		foreach ( $stats as $label => $value ) {
+			$html .= '<li><strong>' . esc_html( $value ) . '</strong> <span>' . esc_html( $label ) . '</span></li>';
+		}
+		return $html . '</ul></div>';
+	}
+
+	/**
 	 * Manager page.
 	 *
 	 * @return string
@@ -250,16 +274,7 @@ class TAAS_Loan_Access {
 			return '<div class="taas-loan"><p class="taas-loan-note">' . esc_html__( 'This page is for the Telescope Loan Program Manager. Your account doesn\'t have access to it.', 'sharing-club' ) . '</p></div>';
 		}
 
-		$counts = array_count_values( wp_list_pluck( TAAS_Loan_Shortcodes::loans(), 'status' ) );
-		$html   = '<div class="taas-loan"><p>' . esc_html(
-			sprintf(
-				/* translators: 1: number requested, 2: number on loan, 3: number being repaired. */
-				__( 'Right now: %1$d requested, %2$d on loan, %3$d being repaired.', 'sharing-club' ),
-				isset( $counts['requested'] ) ? $counts['requested'] : 0,
-				isset( $counts['out'] ) ? $counts['out'] : 0,
-				isset( $counts['repair'] ) ? $counts['repair'] : 0
-			)
-		) . '</p>';
+		$html = '<div class="taas-loan">' . self::right_now();
 		foreach ( self::screens() as $heading => $links ) {
 			$html .= '<h2 class="taas-loan-heading">' . esc_html( $heading ) . '</h2><ul class="taas-loan-screens">';
 			foreach ( $links as $link ) {

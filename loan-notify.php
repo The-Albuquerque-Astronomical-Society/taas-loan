@@ -162,7 +162,7 @@ class TAAS_Loan_Notify {
 	public static function send_checkout( $post, $user, $lent, $due ) {
 		$member  = self::member_contact( $user );
 		$item    = wp_specialchars_decode( get_the_title( $post ), ENT_QUOTES );
-		$format  = get_option( 'date_format' );
+		$format  = TAAS_Loan_Shortcodes::DATE_FORMAT;
 		$details = array(
 			__( 'Checked out', 'sharing-club' ) => wp_date( $format, $lent ),
 			__( 'Return by', 'sharing-club' )   => wp_date( $format, $due ),
@@ -800,7 +800,7 @@ class TAAS_Loan_Notify {
 		$category = TAAS_Loan_Shortcodes::primary_category( $post->ID );
 		$meta     = $category ? $category->name : '';
 		if ( ! $details ) {
-			$meta .= ( $meta ? ' · ' : '' ) . wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) );
+			$meta .= ( $meta ? ' · ' : '' ) . wp_date( TAAS_Loan_Shortcodes::DATE_FORMAT . ' ' . get_option( 'time_format' ) );
 		}
 		$html = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;"><tr><td style="padding:16px 20px;">'
 			. '<div style="color:#5b6270;font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">' . esc_html__( 'Item', 'sharing-club' ) . '</div>'

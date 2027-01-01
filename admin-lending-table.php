@@ -173,7 +173,7 @@ class Lending_Table extends WP_List_Table {
         $sort    = isset($columns_sql[$orderby]) ? $columns_sql[$orderby] : 'lending.comment_date_gmt';
 
         $query = $wpdb->prepare("SELECT lending.comment_ID AS ID, lending.comment_post_ID AS item_id, users.user_nicename, objects.post_title AS name, lending.comment_agent AS note, lending.comment_author, lending.comment_author_email, lending.user_id, lending.comment_date, lending.comment_date_gmt,
-        DATE_FORMAT(lending.comment_date, '%%d/%%m/%%Y') AS fr_date_start, DATE_FORMAT(lending.comment_date_gmt, '%%d/%%m/%%Y') AS fr_date_end, meta.meta_value AS state
+        DATE_FORMAT(lending.comment_date, '%%m/%%d/%%y') AS fr_date_start, DATE_FORMAT(lending.comment_date_gmt, '%%m/%%d/%%y') AS fr_date_end, meta.meta_value AS state
         FROM ".$wpdb->comments." AS lending
         LEFT JOIN ".$wpdb->posts." AS objects ON (objects.ID = lending.comment_post_ID)
         LEFT JOIN ".$wpdb->users." AS users ON (users.ID = lending.user_id)

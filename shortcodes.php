@@ -28,6 +28,9 @@ class TAAS_Loan_Shortcodes {
 	const POST_TYPE = 'shared_item';
 	const TAXONOMY  = 'shared_item_category';
 
+	/** How dates are shown everywhere in the loan program: MM/DD/YY. */
+	const DATE_FORMAT = 'm/d/y';
+
 	/** Query string key for the category shown on the loan program page. */
 	const CAT_PARAM = 'loan_cat';
 

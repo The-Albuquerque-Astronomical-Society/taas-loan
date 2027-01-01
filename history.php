@@ -267,13 +267,13 @@ class TAAS_Loan_History {
 	}
 
 	/**
-	 * A date the way this site shows dates.
+	 * A date the way the loan program shows dates.
 	 *
 	 * @param string|null $date YYYY-MM-DD.
 	 * @return string
 	 */
 	private static function shown_date( $date ) {
-		return $date ? mysql2date( get_option( 'date_format' ), $date ) : '—';
+		return $date ? mysql2date( TAAS_Loan_Shortcodes::DATE_FORMAT, $date ) : '—';
 	}
 
 	/**
