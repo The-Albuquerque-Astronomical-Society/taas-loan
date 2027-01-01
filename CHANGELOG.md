@@ -4,6 +4,8 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [2.13.0] - 2027-01-01
+
 - Visitors who aren't logged in no longer see whether packages are in or out, on the equipment pages or the item pages. Neither does anyone on the `[taas_loan_non_members]` page.
 - The visitors' button on item pages says **Click here to join TAAS and borrow this item.** It still opens the box with **Log in** and **Join TAAS**.
 - When a member joins a wait list, they and the Telescope Loan Program Manager each get an email saying so, with their place in line.
