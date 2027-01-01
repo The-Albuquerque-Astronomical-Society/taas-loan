@@ -302,6 +302,7 @@ class TAAS_Loan_Access {
 			return '';
 		}
 		$rows = array(
+			'all'       => __( 'Packages', 'sharing-club' ),
 			'in'        => __( 'Available for loan', 'sharing-club' ),
 			'requested' => __( 'Requested', 'sharing-club' ),
 			'out'       => __( 'On loan', 'sharing-club' ),
@@ -315,7 +316,7 @@ class TAAS_Loan_Access {
 		foreach ( $rows as $status => $label ) {
 			$html .= '<tr><th scope="row">' . esc_html( $label ) . '</th>';
 			foreach ( $counts as $count ) {
-				$html .= '<td>' . (int) $count[ $status ] . '</td>';
+				$html .= '<td>' . ( 'all' === $status ? array_sum( $count ) : (int) $count[ $status ] ) . '</td>';
 			}
 			$html .= '</tr>';
 		}

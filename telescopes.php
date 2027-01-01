@@ -309,21 +309,14 @@ class TAAS_Loan_Telescopes {
 	/**
 	 * Count telescope packages. Several units with one Package Number are one package.
 	 *
-	 * @return array{total:array,types:array,trackings:array} Each count has 'all', 'in', 'out' and 'other'.
+	 * @return array{total:int,types:array<string,array<string,int>>,trackings:array<string,int>}
 	 */
 	public static function numbers() {
-		$none     = array(
-			'all'   => 0,
-			'in'    => 0,
-			'out'   => 0,
-			'other' => 0,
-		);
-		$out      = array(
-			'total'     => $none,
+		$out = array(
+			'total'     => 0,
 			'types'     => array(),
 			'trackings' => array(),
 		);
-		$statuses = TAAS_Loan_Shortcodes::statuses();
 		foreach ( TAAS_Loan_Waitlist::packages() as $package ) {
 			// Drafts and private packages aren't on the website, so they aren't counted.
 			$units = array_filter(
@@ -340,16 +333,6 @@ class TAAS_Loan_Telescopes {
 			if ( ! isset( self::types()[ $details['type'] ] ) ) {
 				continue;
 			}
-			// Available if any unit is; otherwise on loan if any unit is.
-			$found = array();
-			foreach ( $units as $unit ) {
-				$found[] = isset( $statuses[ $unit ] ) ? $statuses[ $unit ] : 'in';
-			}
-			$status = 'other';
-			foreach ( array( 'out', 'in' ) as $try ) {
-				$status = in_array( $try, $found, true ) ? $try : $status;
-			}
-
 			$size = self::shown_size( $details['size'] );
 			// Solar telescopes are listed apart from the other refractors.
 			if ( 'R' === $details['type'] && false !== stripos( get_post_field( 'post_title', $first, 'raw' ), 'solar' ) ) {
@@ -357,16 +340,14 @@ class TAAS_Loan_Telescopes {
 				$size = trim( sprintf( __( 'Solar %s', 'sharing-club' ), $size ) );
 			}
 			if ( ! isset( $out['types'][ $details['type'] ][ $size ] ) ) {
-				$out['types'][ $details['type'] ][ $size ] = $none;
+				$out['types'][ $details['type'] ][ $size ] = 0;
 			}
 			if ( ! isset( $out['trackings'][ $details['tracking'] ] ) ) {
-				$out['trackings'][ $details['tracking'] ] = $none;
+				$out['trackings'][ $details['tracking'] ] = 0;
 			}
-			foreach ( array( 'all', $status ) as $key ) {
-				++$out['total'][ $key ];
-				++$out['types'][ $details['type'] ][ $size ][ $key ];
-				++$out['trackings'][ $details['tracking'] ][ $key ];
-			}
+			++$out['total'];
+			++$out['types'][ $details['type'] ][ $size ];
+			++$out['trackings'][ $details['tracking'] ];
 		}
 
 		$out['types'] = array_merge( array_intersect_key( self::types(), $out['types'] ), $out['types'] );
@@ -416,13 +397,12 @@ class TAAS_Loan_Telescopes {
 		echo '<h1>' . esc_html__( 'Telescope Numbers', 'sharing-club' ) . '</h1>';
 
 		$numbers = self::numbers();
-		$total   = $numbers['total'];
-		if ( ! $total['all'] ) {
+		if ( ! $numbers['total'] ) {
 			echo '<p>' . esc_html__( 'No package has a telescope type yet. Pick a Type on a package\'s edit screen.', 'sharing-club' ) . '</p>';
 			return;
 		}
 
-		echo '<p>' . esc_html__( 'Counts each package once, however many units it has. Available and on loan are as of now.', 'sharing-club' ) . '</p>';
+		echo '<p>' . esc_html__( 'Counts each package once, however many units it has.', 'sharing-club' ) . '</p>';
 
 		echo '<h2>' . esc_html__( 'By type and aperture', 'sharing-club' ) . '</h2>';
 		self::render_head( array( __( 'Type', 'sharing-club' ), __( 'Aperture', 'sharing-club' ) ) );
@@ -434,13 +414,13 @@ class TAAS_Loan_Telescopes {
 					echo '<th scope="rowgroup" rowspan="' . count( $sizes ) . '">' . esc_html( self::types()[ $type ] ) . '</th>';
 				}
 				echo '<td>' . esc_html( '' !== (string) $size ? $size : '—' ) . '</td>';
-				self::render_counts( $count, $total['all'] );
+				echo '<td>' . esc_html( number_format_i18n( $count ) ) . '</td>';
 				echo '</tr>';
 				$first = false;
 			}
 		}
 		echo '</tbody><tfoot><tr><th scope="row" colspan="2">' . esc_html__( 'Total', 'sharing-club' ) . '</th>';
-		self::render_counts( $total, $total['all'] );
+		echo '<td>' . esc_html( number_format_i18n( $numbers['total'] ) ) . '</td>';
 		echo '</tr></tfoot></table>';
 
 		echo '<h2>' . esc_html__( 'By tracking', 'sharing-club' ) . '</h2>';
@@ -448,7 +428,7 @@ class TAAS_Loan_Telescopes {
 		foreach ( $numbers['trackings'] as $tracking => $count ) {
 			$names = self::trackings();
 			echo '<tr><th scope="row">' . esc_html( isset( $names[ $tracking ] ) ? $names[ $tracking ] : __( 'Not set', 'sharing-club' ) ) . '</th>';
-			self::render_counts( $count, $total['all'] );
+			echo '<td>' . esc_html( number_format_i18n( $count ) ) . '</td>';
 			echo '</tr>';
 		}
 		echo '</tbody></table>';
@@ -460,40 +440,12 @@ class TAAS_Loan_Telescopes {
 	 * @param string[] $labels First column headings.
 	 */
 	private static function render_head( array $labels ) {
-		$labels = array_merge(
-			$labels,
-			array(
-				__( 'Packages', 'sharing-club' ),
-				__( 'Share', 'sharing-club' ),
-				__( 'Available', 'sharing-club' ),
-				__( 'On loan', 'sharing-club' ),
-				__( 'Requested, on hold or in repair', 'sharing-club' ),
-			)
-		);
-		echo '<table class="widefat" style="max-width:800px"><thead><tr>';
+		$labels[] = __( 'Packages', 'sharing-club' );
+		echo '<table class="widefat" style="max-width:500px"><thead><tr>';
 		foreach ( $labels as $label ) {
 			echo '<th scope="col">' . esc_html( $label ) . '</th>';
 		}
 		echo '</tr></thead><tbody>';
-	}
-
-	/**
-	 * Print the count cells of a row.
-	 *
-	 * @param array $count Counts.
-	 * @param int   $total All telescope packages.
-	 */
-	private static function render_counts( array $count, $total ) {
-		$cells = array(
-			number_format_i18n( $count['all'] ),
-			number_format_i18n( 100 * $count['all'] / $total ) . '%',
-			number_format_i18n( $count['in'] ),
-			number_format_i18n( $count['out'] ),
-			number_format_i18n( $count['other'] ),
-		);
-		foreach ( $cells as $cell ) {
-			echo '<td>' . esc_html( $cell ) . '</td>';
-		}
 	}
 }
 

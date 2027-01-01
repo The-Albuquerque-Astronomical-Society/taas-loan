@@ -653,7 +653,14 @@ class TAAS_Loan_Inventory {
 </style>
 </head>
 <body>
-<div class="bar"><button type="button" onclick="window.print()"><?php esc_html_e( 'Print', 'sharing-club' ); ?></button></div>
+<div class="bar"><button type="button" onclick="window.print()"><?php esc_html_e( 'Print', 'sharing-club' ); ?></button><strong hidden><?php esc_html_e( 'To print, press ⌘P (Command and P).', 'sharing-club' ); ?></strong></div>
+<script>
+	// On a Mac, the print window can go blank when a button opens it, but not when the keys do. iPads also say they're Macs, but have a touch screen.
+	if ( /^Mac/.test( navigator.platform ) && ! navigator.maxTouchPoints ) {
+		document.querySelector( '.bar button' ).hidden = true;
+		document.querySelector( '.bar strong' ).hidden = false;
+	}
+</script>
 		<?php
 		foreach ( $sheets as $number => $items ) {
 			// Items without an ID go below the others, in two columns.
