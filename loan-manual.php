@@ -204,6 +204,7 @@ class TAAS_Loan_Manual {
 				<li>Borrowers have to stay TAAS members while they have equipment. <?php $a( $lendings ); ?> shows when each borrower's membership expires, in <strong style="color:#b32d2e">red</strong> if it has.</li>
 				<li>Every morning, everyone who has a package is checked. If any membership has expired, you get one email listing them. You're only emailed once about each one, but the date stays red until they renew.</li>
 				<li><em>Not on file</em> means no date was found for that member. Check their membership yourself.</li>
+				<li><strong>Return Request</strong>, on a package that's checked out, emails the borrower after asking you to confirm. The date it was last sent is shown below the button. Nothing else changes: mark the package <em>Returned</em> when it comes back.</li>
 				<li><strong>Contact</strong> shows the borrower's email, phone numbers and address. <strong>Print</strong> prints just that.</li>
 			</ul>
 
@@ -246,10 +247,11 @@ class TAAS_Loan_Manual {
 
 			<h2 id="website">What members see on the website</h2>
 			<ul>
-				<li>The equipment list is on the page that has the <code>[taas_loan_items]</code> shortcode. It shows category cards; clicking one lists its items with a picture, a short description and the In / Out / Requested / Being repaired label.</li>
+				<li>The equipment list is on the page that has the <code>[taas_loan_items]</code> shortcode. It shows category cards; clicking one lists its items with a picture, a short description and, for members, the In / Out / Requested / Being repaired label. Visitors aren't shown what's in or out.</li>
+				<li>When a package is on loan, members see when it can be recalled. Until the return date: "This package can be recalled on" that date. After it: "The package can be recalled and may be available in a few days."</li>
 				<li>Shortcode options: <code>view="list"</code> (one list, no cards), <code>view="grid"</code> (picture cards grouped by category), <code>category="telescopes,eyepieces"</code> (only those categories, in that order), <code>status="no"</code> (hide the labels).</li>
-				<li>There is also a shortcode for each group: <code>[taas_loan_members]</code> (a member's own loans, and the equipment), <code>[taas_loan_non_members]</code> (the equipment, which anyone can see without logging in) and <code>[taas_loan_manager]</code> (links to every screen in this manual). They're listed in <?php $a( $settings ); ?>.</li>
-				<li>Each item page shows the picture, the Package Number, the description, a telescope's type, aperture, tracking, size and weight, and a <strong>Request this item</strong> button for logged-in members when the item is available. Visitors can click it too, but are asked to log in or join TAAS.</li>
+				<li>There is also a shortcode for each group: <code>[taas_loan_members]</code> (a member's own loans, and the equipment), <code>[taas_loan_non_members]</code> (the equipment, which anyone can see without logging in) and <code>[taas_loan_manager]</code> (links to every screen in this manual). They're listed in <?php $a( $settings ); ?>. The member and non-member pages each have their own explanation above the category pictures.</li>
+				<li>Each item page shows the picture, the Package Number, the description, a telescope's type, aperture, tracking, size and weight, and a <strong>Request this item</strong> button for logged-in members when the item is available. Visitors get a <strong>Click here to join TAAS and borrow this item.</strong> button instead, which opens a box with Log in and Join TAAS buttons.</li>
 				<li><strong>Reviews:</strong> only members who borrowed an item can leave a written review and star rating on its page. You can turn reviews off in <?php $a( $settings ); ?> (<em>Hide the comment form</em>).</li>
 			</ul>
 
@@ -260,6 +262,8 @@ class TAAS_Loan_Manual {
 					<tr><td>A member requests an item</td><td>The Telescope Loan Program Manager email(s)</td><td>Who asked, for which item, and their email, mobile and home phone. Has an <em>Open the Loan Portal</em> button and a <em>Check it out to them</em> button. Replying goes to the member.</td></tr>
 					<tr><td>A member requests an item</td><td>The member</td><td>Their request arrived and the Telescope Loan Program Manager will be in touch to arrange pickup. (Can be turned off in settings.)</td></tr>
 					<tr><td>An item is checked out (with the email box ticked)</td><td>The member and the loan team</td><td>The item, the pickup date and the return date.</td></tr>
+					<tr><td>A member joins a wait list</td><td>The member and the Telescope Loan Program Manager email(s)</td><td>The package and the member's place in line. The manager's email also has the member's email and phone numbers.</td></tr>
+					<tr><td>You click Return Request on Lendings</td><td>The borrower</td><td>Please return the package when convenient, and contact the Telescope Loan Program Manager to arrange a date, time and location. Replying reaches the loan team.</td></tr>
 					<tr><td>A package with a wait list becomes available</td><td>The first member in line</td><td>It's their turn, the package is held for them, and how to request it or leave the list. Replying reaches the loan team.</td></tr>
 					<tr><td>The first morning after the membership of someone who has a package expires</td><td>The Telescope Loan Program Manager email(s)</td><td>Who, when their membership expired, what they have, and their email and phone numbers.</td></tr>
 				</tbody>

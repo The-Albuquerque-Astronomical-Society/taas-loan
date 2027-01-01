@@ -136,7 +136,7 @@ class TAAS_Loan_Notify {
 	 */
 	private static function send_confirmation( $post, $user, array $to, $test = false ) {
 		$member = self::member_contact( $user );
-		$item   = wp_specialchars_decode( get_the_title( $post ), ENT_QUOTES );
+		$item   = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
 
 		/* translators: %s: item name. */
 		$subject = sprintf( __( 'We received your request for %s', 'sharing-club' ), $item );
@@ -161,7 +161,7 @@ class TAAS_Loan_Notify {
 	 */
 	public static function send_checkout( $post, $user, $lent, $due ) {
 		$member  = self::member_contact( $user );
-		$item    = wp_specialchars_decode( get_the_title( $post ), ENT_QUOTES );
+		$item    = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
 		$format  = TAAS_Loan_Shortcodes::DATE_FORMAT;
 		$details = array(
 			__( 'Checked out', 'sharing-club' ) => wp_date( $format, $lent ),
@@ -189,6 +189,143 @@ class TAAS_Loan_Notify {
 	}
 
 	/**
+	 * Tell the loan team and the member that they joined a package's wait list.
+	 *
+	 * @param WP_Post $post     Unit whose page they joined from.
+	 * @param WP_User $user     Member.
+	 * @param int     $position Their place in line.
+	 * @param int     $total    Members waiting.
+	 * @return array{team:bool,member:bool} Whether each email was handed off.
+	 */
+	public static function send_joined( $post, $user, $position, $total ) {
+		$member = self::member_contact( $user );
+		$item   = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
+		$first  = strtok( $member['name'], ' ' );
+		/* translators: 1: place in line, 2: number of members waiting. */
+		$place   = sprintf( __( 'Number %1$d of %2$d', 'sharing-club' ), $position, $total );
+		$details = array( __( 'Place in line', 'sharing-club' ) => $place );
+		$number  = TAAS_Loan_Package::get( $post->ID );
+		if ( '' !== $number ) {
+			$details = array( __( 'Package Number', 'sharing-club' ) => $number ) + $details;
+		}
+		$facts = $item . "\n";
+		foreach ( $details as $label => $value ) {
+			$facts .= $label . ': ' . $value . "\n";
+		}
+
+		// To the loan team; replying reaches the member.
+		/* translators: 1: member name, 2: package name. */
+		$news = __( '%1$s joined the wait list for %2$s.', 'sharing-club' );
+		/* translators: %s: member's first name. */
+		$help  = sprintf( __( 'Reply to this email to contact %s directly.', 'sharing-club' ), $first );
+		$url   = self::portal_url() . '#taas-wait-lists';
+		$none  = __( 'Not on file', 'sharing-club' );
+		$cards = self::item_card_html( $post, $details ) . '<div style="height:16px;"></div>' . self::member_card_html( $member );
+		$html  = self::message_html( __( 'New on the wait list', 'sharing-club' ), array( sprintf( esc_html( $news ), '<strong>' . esc_html( $member['name'] ) . '</strong>', '<strong>' . esc_html( $item ) . '</strong>' ) ), $cards, $url, __( 'See the wait lists', 'sharing-club' ), $help );
+		$text  = implode(
+			"\n\n",
+			array(
+				sprintf( $news, $member['name'], $item ),
+				trim( $facts ),
+				__( 'Email', 'sharing-club' ) . ': ' . $member['email'] . "\n"
+					. __( 'Mobile', 'sharing-club' ) . ': ' . ( $member['mobile'] ? $member['mobile'] : $none ) . "\n"
+					. __( 'Home', 'sharing-club' ) . ': ' . ( $member['home'] ? $member['home'] : $none ),
+				$url,
+				$help,
+			)
+		) . "\n";
+		$reply = is_email( $member['email'] ) ? self::header_safe( $member['name'] ) . ' <' . $member['email'] . '>' : '';
+		/* translators: 1: package name, 2: member name. */
+		$team = self::deliver( self::manager_emails(), sprintf( __( 'Wait list: %1$s, joined by %2$s', 'sharing-club' ), $item, $member['name'] ), $html, $text, $reply );
+
+		// To the member; replying reaches the loan team.
+		$sent_member = false;
+		if ( is_email( $member['email'] ) ) {
+			/* translators: %s: member's first name. */
+			$hello = sprintf( __( 'Hi %s,', 'sharing-club' ), $first );
+			/* translators: %s: package name. */
+			$news = __( 'You\'re on the wait list for %s.', 'sharing-club' );
+			$next = __( 'We\'ll email you when it\'s your turn. You can see your place in line, or leave the wait list, on the package\'s page.', 'sharing-club' );
+			/* translators: %s: loan manager's name and title. */
+			$help = sprintf( __( 'Questions? Reply to this email to reach %s. Clear skies!', 'sharing-club' ), self::manager_label() );
+			$html = self::message_html( __( 'You\'re on the wait list', 'sharing-club' ), array( esc_html( $hello ), sprintf( esc_html( $news ), '<strong>' . esc_html( $item ) . '</strong>' ), esc_html( $next ) ), self::item_card_html( $post, $details ), get_permalink( $post ), __( 'View the package', 'sharing-club' ), $help );
+			$text = implode( "\n\n", array( $hello, sprintf( $news, $item ), trim( $facts ), $next, get_permalink( $post ), $help ) ) . "\n";
+
+			/* translators: %s: package name. */
+			$subject     = sprintf( __( 'You\'re on the wait list for %s', 'sharing-club' ), $item );
+			$sent_member = self::deliver( array( $member['email'] ), $subject, $html, $text, implode( ', ', self::manager_emails() ) );
+		}
+
+		return array(
+			'team'   => $team,
+			'member' => $sent_member,
+		);
+	}
+
+	/**
+	 * The body of the wait list and return request emails.
+	 *
+	 * @param string   $title  Heading.
+	 * @param string[] $lines  Paragraphs (HTML).
+	 * @param string   $cards  Item and member cards (HTML).
+	 * @param string   $url    Button address.
+	 * @param string   $button Button text.
+	 * @param string   $help   Last line.
+	 * @return string HTML.
+	 */
+	private static function message_html( $title, array $lines, $cards, $url, $button, $help ) {
+		$html = '<tr><td style="padding:28px 28px 8px;"><h1 style="margin:0 0 8px;font-size:22px;color:#111827;">' . esc_html( $title ) . '</h1>';
+		foreach ( $lines as $line ) {
+			$html .= '<p style="margin:0 0 12px;color:#374151;font-size:15px;line-height:1.5;">' . $line . '</p>';
+		}
+		$html .= '</td></tr><tr><td style="padding:8px 28px 0;">' . $cards . '</td></tr>';
+		$html .= '<tr><td align="center" style="padding:24px 28px;">' . self::button_html( $url, $button ) . '</td></tr>';
+		$html .= '<tr><td style="padding:16px 28px 24px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:13px;line-height:1.5;">' . esc_html( $help ) . '</td></tr>';
+		return self::email_shell( $html );
+	}
+
+	/**
+	 * Ask a borrower to return a package when it's convenient, and to contact the
+	 * loan team to arrange it. Replying reaches the loan team.
+	 *
+	 * @param WP_Post $post  Package.
+	 * @param string  $name  Borrower.
+	 * @param string  $email Their email address.
+	 * @param string  $lent  Checkout date (MySQL).
+	 * @return bool Whether the email was handed off.
+	 */
+	public static function send_return_request( $post, $name, $email, $lent ) {
+		if ( ! is_email( $email ) ) {
+			return false;
+		}
+		$item    = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
+		$team    = implode( ', ', self::manager_emails() );
+		$number  = TAAS_Loan_Package::get( $post->ID );
+		$details = '' !== $number ? array( __( 'Package Number', 'sharing-club' ) => $number ) : array();
+
+		$details[ __( 'Checked out', 'sharing-club' ) ] = mysql2date( TAAS_Loan_Shortcodes::DATE_FORMAT, $lent );
+
+		/* translators: %s: member's first name. */
+		$hello = sprintf( __( 'Hi %s,', 'sharing-club' ), strtok( $name, ' ' ) );
+		/* translators: %s: package name. */
+		$ask = __( 'We\'d like to ask you to return %s to the TAAS Loan Program when it\'s convenient for you.', 'sharing-club' );
+		/* translators: 1: loan manager's name and title, 2: their email address. */
+		$how = sprintf( __( 'Please contact %1$s at %2$s to arrange a date, time and location for the return. You can also just reply to this email.', 'sharing-club' ), self::manager_label(), $team );
+		$end = __( 'Thank you for taking part in the loan program. Clear skies!', 'sharing-club' );
+
+		$facts = $item . "\n";
+		foreach ( $details as $label => $value ) {
+			$facts .= $label . ': ' . $value . "\n";
+		}
+		$lines = array( esc_html( $hello ), sprintf( esc_html( $ask ), '<strong>' . esc_html( $item ) . '</strong>' ), esc_html( $how ) );
+		$html  = self::message_html( __( 'Please return your package', 'sharing-club' ), $lines, self::item_card_html( $post, $details ), 'mailto:' . str_replace( ' ', '', $team ), __( 'Arrange the return', 'sharing-club' ), $end );
+		$text  = implode( "\n\n", array( $hello, sprintf( $ask, $item ), $how, trim( $facts ), $end ) ) . "\n";
+
+		/* translators: %s: package name. */
+		return self::deliver( array( $email ), sprintf( __( 'Please return %s when convenient', 'sharing-club' ), $item ), $html, $text, $team );
+	}
+
+	/**
 	 * Tell a member on a wait list that the package is being held for them.
 	 *
 	 * @param WP_Post $post Available unit.
@@ -199,7 +336,7 @@ class TAAS_Loan_Notify {
 		if ( ! $post || ! $user || ! is_email( $user->user_email ) ) {
 			return false;
 		}
-		$item  = wp_specialchars_decode( get_the_title( $post ), ENT_QUOTES );
+		$item  = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
 		$first = strtok( self::member_contact( $user )['name'], ' ' );
 		/* translators: %s: member's first name. */
 		$hello = sprintf( __( 'Hi %s,', 'sharing-club' ), $first );
@@ -373,7 +510,7 @@ class TAAS_Loan_Notify {
 	 * @return string
 	 */
 	private static function checkout_text( $post, array $member, array $details, $team ) {
-		$item  = wp_specialchars_decode( get_the_title( $post ), ENT_QUOTES );
+		$item  = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
 		$lines = array();
 		if ( $team ) {
 			/* translators: 1: item name, 2: member name. */
@@ -461,7 +598,7 @@ class TAAS_Loan_Notify {
 	 */
 	private static function send( $post, $user, array $to, $test = false, $kind = 'full', $tag = '' ) {
 		$member = self::member_contact( $user );
-		$item   = get_the_title( $post );
+		$item   = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
 
 		/* translators: 1: item name, 2: member name. */
 		$subject = sprintf( __( 'Loan request: %1$s from %2$s', 'sharing-club' ), $item, $member['name'] );
@@ -493,7 +630,7 @@ class TAAS_Loan_Notify {
 		$none  = __( 'Not on file', 'sharing-club' );
 		$lines = array(
 			/* translators: 1: member name, 2: item name. */
-			sprintf( __( '%1$s would like to borrow %2$s.', 'sharing-club' ), $member['name'], wp_specialchars_decode( get_the_title( $post ), ENT_QUOTES ) ),
+			sprintf( __( '%1$s would like to borrow %2$s.', 'sharing-club' ), $member['name'], html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' ) ),
 			'',
 			__( 'Item', 'sharing-club' ) . ': ' . get_permalink( $post ),
 			'',
@@ -924,7 +1061,7 @@ class TAAS_Loan_Notify {
 	 * @return string
 	 */
 	private static function confirmation_text( $post, array $member ) {
-		$item  = wp_specialchars_decode( get_the_title( $post ), ENT_QUOTES );
+		$item  = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
 		$lines = array(
 			/* translators: %s: member's first name. */
 			sprintf( __( 'Hi %s,', 'sharing-club' ), strtok( $member['name'], ' ' ) ),

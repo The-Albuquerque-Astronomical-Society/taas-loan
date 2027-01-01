@@ -27,6 +27,7 @@ $taas_held     = 'in' === $taas_status && in_array( $taas_post->ID, TAAS_Loan_Wa
 $taas_package  = TAAS_Loan_Package::get( $taas_post->ID );
 $taas_category = TAAS_Loan_Shortcodes::primary_category( $taas_post->ID );
 $taas_back_url = TAAS_Loan_Shortcodes::loan_page_url( $taas_category ? $taas_category->slug : '' );
+$taas_recalls  = TAAS_Loan_Shortcodes::recalls();
 $taas_reviews  = ! scwp_get_option( 'hide_comments' );
 ?>
 <div class="taas-loan-page">
@@ -80,7 +81,9 @@ $taas_reviews  = ! scwp_get_option( 'hide_comments' );
 					</p>
 				<?php endif; ?>
 
-				<p class="taas-loan-detail-status"><?php echo TAAS_Loan_Shortcodes::status_badge( $taas_held ? 'held' : $taas_status ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built with esc_html/esc_attr. ?></p>
+				<?php if ( $taas_user_id ) : // Visitors aren't told what's in or out. ?>
+					<p class="taas-loan-detail-status"><?php echo TAAS_Loan_Shortcodes::status_badge( $taas_held ? 'held' : $taas_status ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built with esc_html/esc_attr. ?></p>
+				<?php endif; ?>
 
 				<?php
 				if ( $taas_reviews ) {
@@ -105,7 +108,11 @@ $taas_reviews  = ! scwp_get_option( 'hide_comments' );
 				<?php TAAS_Loan_Equipment::render_item( $taas_package ); ?>
 
 				<div class="taas-loan-request">
-					<?php if ( $taas_is_mine && 'requested' === $taas_status ) : ?>
+					<?php if ( ! $taas_user_id ) : ?>
+
+						<?php TAAS_Loan_Access::render_visitor_button( __( 'Click here to join TAAS and borrow this item.', 'sharing-club' ) ); ?>
+
+					<?php elseif ( $taas_is_mine && 'requested' === $taas_status ) : ?>
 
 						<p class="taas-loan-note"><?php esc_html_e( 'You have requested this item. The Telescope Loan Program Manager will be in touch to arrange pickup.', 'sharing-club' ); ?></p>
 
@@ -119,15 +126,11 @@ $taas_reviews  = ! scwp_get_option( 'hide_comments' );
 
 					<?php elseif ( 'in' !== $taas_status ) : ?>
 
-						<p class="taas-loan-note"><?php esc_html_e( 'This item is currently on loan to another member.', 'sharing-club' ); ?></p>
+						<p class="taas-loan-note"><?php esc_html_e( 'This item is currently on loan to another member.', 'sharing-club' ); ?><?php echo isset( $taas_recalls[ $taas_post->ID ] ) ? ' <strong>' . esc_html( $taas_recalls[ $taas_post->ID ] ) . '</strong>' : ''; ?></p>
 
 					<?php elseif ( ! TAAS_Loan_Waitlist::can_request( $taas_post->ID, $taas_user_id ) ) : ?>
 
 						<p class="taas-loan-note"><?php esc_html_e( 'This package is being held for a member on the wait list.', 'sharing-club' ); ?></p>
-
-					<?php elseif ( ! is_user_logged_in() ) : ?>
-
-						<?php TAAS_Loan_Access::render_visitor_button( __( 'Request this item', 'sharing-club' ) ); ?>
 
 					<?php else : ?>
 
@@ -140,11 +143,7 @@ $taas_reviews  = ! scwp_get_option( 'hide_comments' );
 					<?php endif; ?>
 
 					<?php
-					if ( ! is_user_logged_in() ) {
-						if ( 'in' !== $taas_status || $taas_held ) {
-							TAAS_Loan_Access::render_visitor_button( __( 'Join the wait list', 'sharing-club' ) );
-						}
-					} elseif ( ! ( $taas_is_mine && in_array( $taas_status, array( 'requested', 'out' ), true ) ) ) {
+					if ( $taas_user_id && ! ( $taas_is_mine && in_array( $taas_status, array( 'requested', 'out' ), true ) ) ) {
 						TAAS_Loan_Waitlist::render_item( $taas_post );
 					}
 					?>

@@ -38,6 +38,7 @@ if(!class_exists('Lending_Table')){
             }
             echo $message;
         ?>
+        <?php TAAS_Loan_Return_Request::render_result(); ?>
         <?php TAAS_Loan_Membership::render_status(); ?>
         <!-- Forms are NOT created automatically, so you need to wrap the table in one to use features like bulk actions -->
         <form id="products-filter" method="get">

@@ -4,6 +4,14 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+- Visitors who aren't logged in no longer see whether packages are in or out, on the equipment pages or the item pages. Neither does anyone on the `[taas_loan_non_members]` page.
+- The visitors' button on item pages says **Click here to join TAAS and borrow this item.** It still opens the box with **Log in** and **Join TAAS**.
+- When a member joins a wait list, they and the Telescope Loan Program Manager each get an email saying so, with their place in line.
+- New **Return Request** button on **Lendings** for packages that are checked out. It emails the borrower, asking them to return the package when convenient and to contact the Telescope Loan Program Manager to arrange a date, time and location. The list shows when it was last sent.
+- The member and non-member equipment pages explain how the loan program works, above the three category pictures.
+- Fixed email subjects showing codes instead of quote marks, such as `8&#8243;` for 8".
+- Members see when a package that's on loan can be recalled: on its return date, or now if that date has passed.
+
 ## [2.12.0] - 2027-01-01
 
 - **Program Statistics** on the manager page also shows the number of packages in each category.

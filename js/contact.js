@@ -1,5 +1,6 @@
 /**
- * Lendings page: open, print and close a borrower's contact information.
+ * Lendings page: open, print and close a borrower's contact information, and
+ * check before sending a return request.
  */
 ( function () {
 	'use strict';
@@ -7,8 +8,15 @@
 	document.addEventListener( 'click', function ( event ) {
 		var target = event.target;
 		var button = target.closest( '[data-taas-contact], [data-taas-print], [data-taas-close]' );
+		var ask = target.closest( '[data-taas-confirm]' );
 		var dialog;
 
+		if ( ask ) {
+			if ( ! window.confirm( ask.getAttribute( 'data-taas-confirm' ) ) ) {
+				event.preventDefault();
+			}
+			return;
+		}
 		if ( ! button ) {
 			// A click outside the box is on the dialog itself.
 			if ( target.matches( 'dialog.taas-contact' ) ) {

@@ -367,6 +367,16 @@ article .entry-header.entry-header{
     font-size: 1.25em;
 }
 
+/* How the program works, above the category cards */
+.taas-loan-explanation {
+    max-width: 75ch;
+    margin: 0 0 1.5em;
+    line-height: 1.6;
+}
+.taas-loan-explanation p {
+    margin: 0 0 0.8em;
+}
+
 /* Category list */
 .taas-loan-heading {
     margin: 0 0 0.3em;
@@ -414,6 +424,17 @@ article .entry-header.entry-header{
     padding: 0;
     color: var(--taas-loan-muted);
     font-size: 0.9em;
+}
+.taas-loan .taas-loan-row-body .taas-loan-recall {
+    margin: 0 0 0.8em;
+    padding: 0;
+    font-weight: 600;
+}
+.taas-loan-name .taas-loan-recall {
+    display: block;
+    margin-top: 0.4em;
+    font-size: 0.85em;
+    font-weight: 400;
 }
 .taas-loan-row-desc {
     font-size: 0.95em;
