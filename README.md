@@ -112,9 +112,11 @@ Equipment is matched to packages by **Package Number**. A package's edit screen 
 
 ## Telescope numbers
 
-**TAAS Loan Program > Telescope Numbers** counts the telescope packages by type and size and by tracking, with how many are available and on loan right now. Units that share a Package Number count as one package. Drafts aren't counted.
+**TAAS Loan Program > Telescope Numbers** counts the telescope packages by type and aperture and by tracking, with how many are available and on loan right now. Units that share a Package Number count as one package. Drafts aren't counted.
 
-It uses each package's **Type**, **Size** and **Tracking**, which are also shown on its website page. Set them in the **Telescope** box on the package's edit screen. Sizes up to 25 are inches; bigger ones are millimeters. Refractors with "Solar" in their name are counted separately.
+It uses each package's **Type**, **Aperture** and **Tracking**, which are also shown on its website page. Set them in the **Telescope** box on the package's edit screen. Apertures up to 25 are inches; bigger ones are millimeters. Refractors with "Solar" in their name are counted separately.
+
+The box also has **Size** and **Weight**, for how big and heavy the whole package is to carry. They're shown on the website page as typed, and aren't counted.
 
 If your theme has its own `single-shared_item.php`, add `TAAS_Loan_Telescopes::render_item( $taas_post->ID );` to it.
 
@@ -244,7 +246,7 @@ Equipment items are a WordPress custom post type (`shared_item`) with their own 
 
 Wait list entries are also rows in `wp_comments`, with the type and status `taas_waitlist`. The lowest `comment_ID` is first in line.
 
-Equipment is in its own table, `wp_taas_equipment`, with one row per piece of gear. Package history is in `wp_taas_package_history`; rows with a `lending_id` follow that loan, unless its comment meta `taas_loan_history` says the row was `edited` or `deleted` by hand. A telescope's type, size and tracking are post meta (`_taas_telescope_type`, `_taas_telescope_size`, `_taas_telescope_tracking`). Inventory sheets are in `wp_taas_inventory`, one row per Package Number with its items as JSON.
+Equipment is in its own table, `wp_taas_equipment`, with one row per piece of gear. Package history is in `wp_taas_package_history`; rows with a `lending_id` follow that loan, unless its comment meta `taas_loan_history` says the row was `edited` or `deleted` by hand. A telescope's type, aperture, tracking, size and weight are post meta (`_taas_telescope_type`, `_taas_telescope_size`, `_taas_telescope_tracking`, `_taas_telescope_dimensions`, `_taas_telescope_weight`). Inventory sheets are in `wp_taas_inventory`, one row per Package Number with its items as JSON.
 
 To add more fields to items or loans, use [Advanced Custom Fields](https://wordpress.org/plugins/advanced-custom-fields/).
 

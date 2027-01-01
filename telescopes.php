@@ -1,6 +1,6 @@
 <?php
 /**
- * Telescope details: the Type, Size and Tracking of each telescope package.
+ * Telescope details: the Type, Aperture, Tracking, Size and Weight of each telescope package.
  *
  * Set on a package's edit screen. Units with the same Package Number share their details.
  *
@@ -26,9 +26,12 @@ class TAAS_Loan_Telescopes {
 
 	/** Detail => post meta key. */
 	const META = array(
-		'type'     => '_taas_telescope_type',
-		'size'     => '_taas_telescope_size',
-		'tracking' => '_taas_telescope_tracking',
+		'type'       => '_taas_telescope_type',
+		// The aperture, which used to be called Size. What's called Size now is 'dimensions'.
+		'size'       => '_taas_telescope_size',
+		'tracking'   => '_taas_telescope_tracking',
+		'dimensions' => '_taas_telescope_dimensions',
+		'weight'     => '_taas_telescope_weight',
 	);
 
 	/**
@@ -80,7 +83,7 @@ class TAAS_Loan_Telescopes {
 	 * A package's details.
 	 *
 	 * @param int $post_id Unit.
-	 * @return array{type:string,size:string,tracking:string} Empty strings when not set.
+	 * @return array{type:string,size:string,tracking:string,dimensions:string,weight:string} Empty strings when not set.
 	 */
 	public static function get( $post_id ) {
 		$out = array();
@@ -94,7 +97,7 @@ class TAAS_Loan_Telescopes {
 	 * Details of a package with several units: those of the first unit that has a type.
 	 *
 	 * @param int[] $units Units.
-	 * @return array{type:string,size:string,tracking:string}
+	 * @return array{type:string,size:string,tracking:string,dimensions:string,weight:string}
 	 */
 	private static function of_units( array $units ) {
 		foreach ( $units as $unit ) {
@@ -110,14 +113,14 @@ class TAAS_Loan_Telescopes {
 	 * Save a package's details.
 	 *
 	 * @param int   $post_id Unit.
-	 * @param array $details Type, size and tracking.
+	 * @param array $details All details.
 	 */
 	private static function set( $post_id, array $details ) {
 		foreach ( self::META as $detail => $key ) {
 			if ( '' === $details[ $detail ] ) {
 				delete_post_meta( $post_id, $key );
 			} else {
-				update_post_meta( $post_id, $key, $details[ $detail ] );
+				update_post_meta( $post_id, $key, wp_slash( $details[ $detail ] ) );
 			}
 		}
 	}
@@ -166,9 +169,11 @@ class TAAS_Loan_Telescopes {
 		$types     = self::types();
 		$trackings = self::trackings();
 		$lines     = array(
-			__( 'Type', 'sharing-club' )     => isset( $types[ $details['type'] ] ) ? $types[ $details['type'] ] : '',
-			__( 'Size', 'sharing-club' )     => self::shown_size( $details['size'] ),
-			__( 'Tracking', 'sharing-club' ) => isset( $trackings[ $details['tracking'] ] ) ? $trackings[ $details['tracking'] ] : '',
+			__( 'Type', 'sharing-club' )         => isset( $types[ $details['type'] ] ) ? $types[ $details['type'] ] : '',
+			__( 'Aperture', 'sharing-club' )     => self::shown_size( $details['size'] ),
+			__( 'Tracking', 'sharing-club' )     => isset( $trackings[ $details['tracking'] ] ) ? $trackings[ $details['tracking'] ] : '',
+			__( 'Size', 'sharing-club' )         => $details['dimensions'],
+			__( 'Weight', 'sharing-club' )       => $details['weight'],
 		);
 		echo '<ul class="taas-loan-telescope">';
 		foreach ( array_filter( $lines, 'strlen' ) as $label => $value ) {
@@ -197,14 +202,29 @@ class TAAS_Loan_Telescopes {
 		$details = self::get( $post->ID );
 		wp_nonce_field( self::FIELD, self::FIELD . '_nonce' );
 		self::render_select( 'type', __( 'Type', 'sharing-club' ), self::types(), $details['type'] );
-		printf(
-			'<p><label>%1$s<br><input type="text" class="widefat" name="%2$s[size]" value="%3$s"></label></p>',
-			esc_html__( 'Size', 'sharing-club' ),
-			esc_attr( self::FIELD ),
-			esc_attr( self::shown_size( $details['size'] ) )
-		);
+		self::render_text( 'size', __( 'Aperture', 'sharing-club' ), self::shown_size( $details['size'] ) );
 		self::render_select( 'tracking', __( 'Tracking', 'sharing-club' ), self::trackings(), $details['tracking'] );
-		echo '<p class="description">' . esc_html__( 'Size is the aperture: up to 25 is inches, more is mm. Leave Type empty if this is not a telescope. Units with the same Package Number share these.', 'sharing-club' ) . '</p>';
+		self::render_text( 'dimensions', __( 'Size', 'sharing-club' ), $details['dimensions'], __( 'e.g. 50 x 16 x 16 in', 'sharing-club' ) );
+		self::render_text( 'weight', __( 'Weight', 'sharing-club' ), $details['weight'], __( 'e.g. 60 lb', 'sharing-club' ) );
+		echo '<p class="description">' . esc_html__( 'Aperture up to 25 is inches, more is mm. Size and Weight are of the whole package, and are shown as typed. Leave Type empty if this is not a telescope. Units with the same Package Number share these.', 'sharing-club' ) . '</p>';
+	}
+
+	/**
+	 * Print a text field of the box.
+	 *
+	 * @param string $detail  Detail.
+	 * @param string $label   Label.
+	 * @param string $value   Value.
+	 * @param string $example Shown while the field is empty.
+	 */
+	private static function render_text( $detail, $label, $value, $example = '' ) {
+		printf(
+			'<p><label>%1$s<br><input type="text" class="widefat" name="%2$s" value="%3$s" placeholder="%4$s"></label></p>',
+			esc_html( $label ),
+			esc_attr( self::FIELD . '[' . $detail . ']' ),
+			esc_attr( $value ),
+			esc_attr( $example )
+		);
 	}
 
 	/**
@@ -244,10 +264,12 @@ class TAAS_Loan_Telescopes {
 		$old     = self::get( $post_id );
 		$size    = self::clean_size( $posted['size'] );
 		$new     = array(
-			'type'     => isset( self::types()[ $posted['type'] ] ) ? $posted['type'] : '',
+			'type'       => isset( self::types()[ $posted['type'] ] ) ? $posted['type'] : '',
 			// Something that isn't a size leaves it as it was.
-			'size'     => null === $size ? $old['size'] : $size,
-			'tracking' => isset( self::trackings()[ $posted['tracking'] ] ) ? $posted['tracking'] : '',
+			'size'       => null === $size ? $old['size'] : $size,
+			'tracking'   => isset( self::trackings()[ $posted['tracking'] ] ) ? $posted['tracking'] : '',
+			'dimensions' => $posted['dimensions'],
+			'weight'     => $posted['weight'],
 		);
 		$number  = trim( TAAS_Loan_Package::get( $post_id ) );
 		$all     = self::units();
@@ -331,7 +353,7 @@ class TAAS_Loan_Telescopes {
 			$size = self::shown_size( $details['size'] );
 			// Solar telescopes are listed apart from the other refractors.
 			if ( 'R' === $details['type'] && false !== stripos( get_post_field( 'post_title', $first, 'raw' ), 'solar' ) ) {
-				/* translators: %s: size, e.g. 60mm. */
+				/* translators: %s: aperture, e.g. 60mm. */
 				$size = trim( sprintf( __( 'Solar %s', 'sharing-club' ), $size ) );
 			}
 			if ( ! isset( $out['types'][ $details['type'] ][ $size ] ) ) {
@@ -402,8 +424,8 @@ class TAAS_Loan_Telescopes {
 
 		echo '<p>' . esc_html__( 'Counts each package once, however many units it has. Available and on loan are as of now.', 'sharing-club' ) . '</p>';
 
-		echo '<h2>' . esc_html__( 'By type and size', 'sharing-club' ) . '</h2>';
-		self::render_head( array( __( 'Type', 'sharing-club' ), __( 'Size', 'sharing-club' ) ) );
+		echo '<h2>' . esc_html__( 'By type and aperture', 'sharing-club' ) . '</h2>';
+		self::render_head( array( __( 'Type', 'sharing-club' ), __( 'Aperture', 'sharing-club' ) ) );
 		foreach ( $numbers['types'] as $type => $sizes ) {
 			$first = true;
 			foreach ( $sizes as $size => $count ) {

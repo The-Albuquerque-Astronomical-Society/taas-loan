@@ -220,7 +220,7 @@ class TAAS_Loan_Manual {
 					<tr><th scope="row">Re-Order</th><td>From the Post Types Order plugin. Starts sorted by Package Number. Drag items up and down to set a custom order, then click <strong>Update</strong>.</td></tr>
 					<tr><th scope="row"><?php $a( $equipment ); ?></th><td>Every telescope, eyepiece and accessory TAAS owns. Click an ID to edit it (see <a href="#items">Adding and editing items</a>).</td></tr>
 					<tr><th scope="row"><?php $a( $inventory ); ?></th><td>A printable list of everything in each telescope package (see <a href="#items">Adding and editing items</a>).</td></tr>
-					<tr><th scope="row"><?php $a( $numbers ); ?></th><td>How many telescope packages there are by type, size and tracking, and how many are available or on loan (see <a href="#items">Adding and editing items</a>).</td></tr>
+					<tr><th scope="row"><?php $a( $numbers ); ?></th><td>How many telescope packages there are by type, aperture and tracking, and how many are available or on loan (see <a href="#items">Adding and editing items</a>).</td></tr>
 					<tr><th scope="row"><?php $a( $archive ); ?></th><td>Save all the data to a file, or put it back (see <a href="#archive">Archive</a>).</td></tr>
 					<tr><th scope="row">Manual</th><td>This page.</td></tr>
 				</tbody>
@@ -233,7 +233,7 @@ class TAAS_Loan_Manual {
 				<li><strong>Description:</strong> the full details members see on the item's page. The first 30 words are shown in lists.</li>
 				<li><strong>Featured image:</strong> the item's picture (in the right-hand column).</li>
 				<li><strong>Package Number:</strong> the item's number (right-hand column), shown on <?php $a( $objects ); ?> and the item's page. Give units of the same item the same number.</li>
-				<li><strong>Telescope:</strong> for telescopes and binoculars, pick the Type and Tracking and type the Size (right-hand column). Leave them empty for anything else.</li>
+				<li><strong>Telescope:</strong> for telescopes and binoculars, pick the Type and Tracking and type the Aperture (right-hand column). <strong>Size</strong> and <strong>Weight</strong> help members plan how to carry it: type them with units, for example "50 x 16 x 16 in" and "60 lb". Leave them empty for anything else.</li>
 				<li><strong>Categories:</strong> tick the group it belongs in (right-hand column).</li>
 				<li>Click <strong>Publish</strong> (or <strong>Update</strong>).</li>
 			</ol>
@@ -242,14 +242,14 @@ class TAAS_Loan_Manual {
 			<p><strong>Categories:</strong> the program starts with Telescopes, Premium Eyepieces and Accessories. On <?php $a( $cats ); ?> you can add, rename or describe a category. The website shows a picture for each category: its own picture if it has one, or else the sharpest picture of its items.</p>
 			<p><strong>Equipment:</strong> <?php $a( $equipment ); ?> lists each piece of gear with its ID, package or location, and value. Click an ID to change or delete it, or <strong>Add equipment</strong> to add one. Equipment with a package's number is listed on that package's edit screen.</p>
 			<p><strong>Inventory sheets:</strong> <?php $a( $inventory ); ?> lists everything that belongs in each telescope package. Click <em>Edit</em> to add, change, move or remove items, then <strong>Save sheet</strong>. Pick an ID for telescopes, eyepieces and accessories, or leave Item empty and type anything else. Click <em>Print</em> for one sheet or <strong>Print all</strong> for every package. Everything on the sheet, except the IDs, is shown under <strong>In this package</strong> on the package's website page. A package with no sheet shows its equipment there instead.</p>
-			<p><strong>Telescope Numbers:</strong> <?php $a( $numbers ); ?> counts the telescope packages. It uses the Type, Size and Tracking in the <strong>Telescope</strong> box of each package's edit screen.</p>
+			<p><strong>Telescope Numbers:</strong> <?php $a( $numbers ); ?> counts the telescope packages. It uses the Type, Aperture and Tracking in the <strong>Telescope</strong> box of each package's edit screen.</p>
 
 			<h2 id="website">What members see on the website</h2>
 			<ul>
 				<li>The equipment list is on the page that has the <code>[taas_loan_items]</code> shortcode. It shows category cards; clicking one lists its items with a picture, a short description and the In / Out / Requested / Being repaired label.</li>
 				<li>Shortcode options: <code>view="list"</code> (one list, no cards), <code>view="grid"</code> (picture cards grouped by category), <code>category="telescopes,eyepieces"</code> (only those categories, in that order), <code>status="no"</code> (hide the labels).</li>
 				<li>There is also a shortcode for each group: <code>[taas_loan_members]</code> (a member's own loans, and the equipment), <code>[taas_loan_non_members]</code> (the equipment, which anyone can see without logging in) and <code>[taas_loan_manager]</code> (links to every screen in this manual). They're listed in <?php $a( $settings ); ?>.</li>
-				<li>Each item page shows the picture, the Package Number, the description, a telescope's type, size and tracking, and a <strong>Request this item</strong> button for logged-in members when the item is available. Visitors can click it too, but are asked to log in or join TAAS.</li>
+				<li>Each item page shows the picture, the Package Number, the description, a telescope's type, aperture, tracking, size and weight, and a <strong>Request this item</strong> button for logged-in members when the item is available. Visitors can click it too, but are asked to log in or join TAAS.</li>
 				<li><strong>Reviews:</strong> only members who borrowed an item can leave a written review and star rating on its page. You can turn reviews off in <?php $a( $settings ); ?> (<em>Hide the comment form</em>).</li>
 			</ul>
 
