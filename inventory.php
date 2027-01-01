@@ -632,12 +632,14 @@ class TAAS_Loan_Inventory {
 	.sheet img { display: block; width: 15em; max-width: 100%; height: auto; margin: 0 auto .5em; }
 	.sheet p { margin: 0; }
 	.sheet .first { font-size: 1.15em; font-weight: bold; }
-	table { width: 100%; margin-top: .6em; border-collapse: collapse; font-size: 1em; }
-	caption { padding: .2em; border: 1px solid #000; border-bottom: 0; background: #d9e2f3; font-size: 1.2em; font-weight: bold; }
+	.sheet h1 { margin: .5em 0 0; padding: .2em; border: 1px solid #000; border-bottom: 0; background: #d9e2f3; font-size: 1.2em; }
+	table { width: 100%; border-collapse: collapse; font-size: 1em; }
+	.others { table-layout: fixed; }
+	table + .others { margin-top: -1px; }
 	th, td { padding: .15em .4em; border: 1px solid #000; overflow-wrap: anywhere; }
 	th { background: #ececec; }
 	tr { break-inside: avoid; }
-	td:nth-child(2) { text-align: left; }
+	.text { text-align: left; }
 	.id { width: 4.5em; }
 	.detail { width: 5em; }
 	@page { margin: 0; }
@@ -646,7 +648,7 @@ class TAAS_Loan_Inventory {
 		.bar { display: none; }
 		.sheet { margin: 0 auto; break-inside: avoid; }
 		.sheet + .sheet { break-before: page; }
-		caption, th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+		.sheet h1, th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 	}
 </style>
 </head>
@@ -654,58 +656,57 @@ class TAAS_Loan_Inventory {
 <div class="bar"><button type="button" onclick="window.print()"><?php esc_html_e( 'Print', 'sharing-club' ); ?></button></div>
 		<?php
 		foreach ( $sheets as $number => $items ) {
+			// Items without an ID go below the others, in two columns.
+			$numbered = array();
+			$others   = array();
+			foreach ( $items as $item ) {
+				if ( '' !== $item['id'] ) {
+					$numbered[] = $item;
+				} else {
+					$others[] = trim( $item['description'] . ( '' !== $item['detail'] ? ' (' . $item['detail'] . ')' : '' ) );
+				}
+			}
 			// Packages without eyepieces don't need the last column.
-			$detail = '' !== implode( '', array_column( $items, 'detail' ) );
+			$detail = '' !== implode( '', array_column( $numbered, 'detail' ) );
 			echo '<div class="sheet"><img src="' . esc_url( plugin_dir_url( __FILE__ ) . 'images/taas-logo.jpg' ) . '" width="1667" height="632" alt="' . esc_attr__( 'The Albuquerque Astronomical Society', 'sharing-club' ) . '">';
 			echo '<p class="first">' . esc_html( $first ) . '</p>';
 			foreach ( $heading as $line ) {
 				echo '<p>' . esc_html( $line ) . '</p>';
 			}
 			/* translators: %s: package number. */
-			echo '<table><caption>' . esc_html( sprintf( __( 'Package %s', 'sharing-club' ), $number ) ) . '</caption><thead><tr><th class="id">' . esc_html__( 'Item', 'sharing-club' ) . '</th><th>' . esc_html__( 'Description', 'sharing-club' ) . '</th>';
-			if ( $detail ) {
-				echo '<th class="detail">' . esc_html__( 'F. L./Mag', 'sharing-club' ) . '</th>';
-			}
-			echo '</tr></thead><tbody>';
-			foreach ( $items as $item ) {
-				echo '<tr><td>' . esc_html( $item['id'] ) . '</td><td>' . esc_html( $item['description'] ) . '</td>';
+			echo '<h1>' . esc_html( sprintf( __( 'Package %s', 'sharing-club' ), $number ) ) . '</h1>';
+			if ( $numbered ) {
+				echo '<table><thead><tr><th class="id">' . esc_html__( 'Item', 'sharing-club' ) . '</th><th>' . esc_html__( 'Description', 'sharing-club' ) . '</th>';
 				if ( $detail ) {
-					echo '<td>' . esc_html( $item['detail'] ) . '</td>';
+					echo '<th class="detail">' . esc_html__( 'F. L./Mag', 'sharing-club' ) . '</th>';
 				}
-				echo '</tr>';
+				echo '</tr></thead><tbody>';
+				foreach ( $numbered as $item ) {
+					echo '<tr><td>' . esc_html( $item['id'] ) . '</td><td class="text">' . esc_html( $item['description'] ) . '</td>';
+					if ( $detail ) {
+						echo '<td>' . esc_html( $item['detail'] ) . '</td>';
+					}
+					echo '</tr>';
+				}
+				echo '</tbody></table>';
 			}
-			echo '</tbody></table></div>';
+			if ( $others ) {
+				echo '<table class="others"><tbody>';
+				foreach ( array_chunk( $others, 2 ) as $pair ) {
+					echo '<tr><td class="text">' . esc_html( $pair[0] ) . '</td><td class="text">' . esc_html( isset( $pair[1] ) ? $pair[1] : '' ) . '</td></tr>';
+				}
+				echo '</tbody></table>';
+			}
+			echo '</div>';
 		}
 		?>
 <script>
-	// Shrink each sheet until it's under 6 inches high (96px each, with a little to spare).
-	// One that would be too small to read continues on another sheet.
-	( function () {
-		var limit = 5.85 * 96, smallest = 6.5;
-		function tooHigh( sheet ) {
-			return sheet.getBoundingClientRect().height > limit;
+	// Shrink each sheet until it's under 6 inches high (96px each, with a little to spare), so it always fits on one page.
+	document.querySelectorAll( '.sheet' ).forEach( function ( sheet ) {
+		for ( var size = 10; size > 1 && sheet.getBoundingClientRect().height > 5.85 * 96; size -= 0.25 ) {
+			sheet.style.fontSize = ( size - 0.25 ) + 'pt';
 		}
-		function fit( sheet ) {
-			var size = 10, rows = sheet.querySelector( 'tbody' ), next, nextRows;
-			while ( tooHigh( sheet ) && size > smallest ) {
-				size -= 0.25;
-				sheet.style.fontSize = size + 'pt';
-			}
-			if ( ! tooHigh( sheet ) || rows.rows.length < 2 ) {
-				return;
-			}
-			next = sheet.cloneNode( true );
-			next.style.fontSize = '';
-			nextRows = next.querySelector( 'tbody' );
-			nextRows.textContent = '';
-			while ( tooHigh( sheet ) && rows.rows.length > 1 ) {
-				nextRows.insertBefore( rows.lastElementChild, nextRows.firstChild );
-			}
-			sheet.after( next );
-			fit( next );
-		}
-		document.querySelectorAll( '.sheet' ).forEach( fit );
-	}() );
+	} );
 </script>
 </body>
 </html>
