@@ -248,7 +248,7 @@ class TAAS_Loan_Membership {
 				);
 			}
 			$out[ $key ]['loans'][] = array(
-				'title' => wp_specialchars_decode( get_the_title( (int) $loan->post_id ), ENT_QUOTES ),
+				'title' => html_entity_decode( get_the_title( (int) $loan->post_id ), ENT_QUOTES, 'UTF-8' ),
 				'due'   => mysql2date( TAAS_Loan_Shortcodes::DATE_FORMAT, $loan->due ),
 			);
 		}

@@ -52,6 +52,10 @@ class Lending_Table extends WP_List_Table {
         return TAAS_Loan_Membership::button($item);
     }
 
+    function column_return_request($item){
+        return TAAS_Loan_Return_Request::button($item);
+    }
+
     // Shown on each package's latest loan only, not on its past ones.
     function column_waitlist($item){
         $id = (int) $item->item_id;
@@ -72,6 +76,7 @@ class Lending_Table extends WP_List_Table {
             'fr_date_start' => __('Lending date', 'sharing-club'),
             'fr_date_end' => __('Return date', 'sharing-club'),
             'availability' => __('Availability', 'sharing-club'),
+            'return_request' => __('Return request', 'sharing-club'),
             'waitlist' => __('Wait List', 'sharing-club'),
             'note' => __('Admin notes', 'sharing-club'),
         );

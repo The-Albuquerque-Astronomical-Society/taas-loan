@@ -117,7 +117,7 @@ class TAAS_Loan_Shortcodes {
 	/**
 	 * Latest loan for every item, in one query.
 	 *
-	 * @return array<int,array{status:string,user_id:int,id:int}> Post ID => status ('in', 'out', 'requested' or 'repair'), borrower and lending ID.
+	 * @return array<int,array{status:string,user_id:int,id:int,due:string}> Post ID => status ('in', 'out', 'requested' or 'repair'), borrower, lending ID and return date (MySQL).
 	 */
 	public static function loans() {
 		global $wpdb;
@@ -151,6 +151,7 @@ class TAAS_Loan_Shortcodes {
 				'status'  => $map[ $state ],
 				'user_id' => (int) $row['user_id'],
 				'id'      => (int) $row['id'],
+				'due'     => (string) $row['due'],
 			);
 		}
 		return $out;
@@ -166,16 +167,38 @@ class TAAS_Loan_Shortcodes {
 	}
 
 	/**
+	 * When each package that's on loan can be recalled: once its return date has passed.
+	 * Leaves out the loans of whoever is looking, and loans with no return date.
+	 *
+	 * @return array<int,string> Post ID => sentence (plain text).
+	 */
+	public static function recalls() {
+		$out = array();
+		foreach ( self::loans() as $post_id => $loan ) {
+			if ( 'out' !== $loan['status'] || get_current_user_id() === $loan['user_id'] || self::is_empty_date( $loan['due'] ) ) {
+				continue;
+			}
+			$out[ $post_id ] = substr( $loan['due'], 0, 10 ) < current_time( 'Y-m-d' )
+				? __( 'The package can be recalled and may be available in a few days.', 'sharing-club' )
+				/* translators: %s: return date. */
+				: sprintf( __( 'This package can be recalled on %s.', 'sharing-club' ), mysql2date( self::DATE_FORMAT, $loan['due'] ) );
+		}
+		return $out;
+	}
+
+	/**
 	 * Status and borrower for one item.
 	 *
 	 * @param int $post_id Item ID.
-	 * @return array{status:string,user_id:int}
+	 * @return array{status:string,user_id:int,id:int,due:string}
 	 */
 	public static function loan( $post_id ) {
 		$loans = self::loans();
 		return isset( $loans[ $post_id ] ) ? $loans[ $post_id ] : array(
 			'status'  => 'in',
 			'user_id' => 0,
+			'id'      => 0,
+			'due'     => '',
 		);
 	}
 
@@ -460,7 +483,9 @@ class TAAS_Loan_Shortcodes {
 			$tag
 		);
 
-		$show_status = ! in_array( strtolower( $atts['status'] ), array( 'no', 'false', '0', 'off' ), true );
+		// Only members see what's in or out, and never on the non-member page.
+		$show_status = is_user_logged_in() && TAAS_Loan_Access::NON_MEMBERS !== $tag
+			&& ! in_array( strtolower( $atts['status'] ), array( 'no', 'false', '0', 'off' ), true );
 		$terms       = self::terms( $atts['category'] );
 		$view        = strtolower( $atts['view'] );
 
@@ -476,6 +501,9 @@ class TAAS_Loan_Shortcodes {
 
 		if ( 'categories' === $view ) {
 			$html = self::render_category_cards( $terms );
+			if ( '' !== $html ) {
+				$html = self::explanation( $tag ) . $html;
+			}
 		} else {
 			$statuses = $show_status ? self::statuses() : array();
 			$html     = '';
@@ -498,6 +526,30 @@ class TAAS_Loan_Shortcodes {
 			return '<p class="taas-loan-empty">' . esc_html__( 'No equipment to show yet.', 'sharing-club' ) . '</p>';
 		}
 		return '<div class="taas-loan">' . $html . '</div>';
+	}
+
+	/**
+	 * How the loan program works, shown above the category cards on the member and non-member pages.
+	 *
+	 * @param string $tag Shortcode.
+	 * @return string HTML.
+	 */
+	private static function explanation( $tag ) {
+		$text = array(
+			TAAS_Loan_Access::MEMBERS     => array(
+				__( 'Peruse the three lists below to see which packages are available (i.e. not on loan). If you see a package you want to borrow, click on "View details" and then click on "Request this item". You will receive an email with details on how to arrange to pick up the package.', 'sharing-club' ),
+				__( 'For packages that are on loan the package status indicates when the package can be recalled. If you want to request a package that is on loan, click on "View details" and then click on "Join the wait list". You will receive an email that you are on the wait list and will be notified when the package is available for you.', 'sharing-club' ),
+				__( 'When you borrow a package you can keep it for at least 30 days. After the initial 30 days you can keep the package until someone else asks for it.', 'sharing-club' ),
+			),
+			TAAS_Loan_Access::NON_MEMBERS => array(
+				__( 'Peruse the three lists below to see the telescopes, eyepieces, and accessories that the TAAS Loan Program offers. All the packages are available to TAAS Members at no cost beyond the annual membership fee.', 'sharing-club' ),
+				__( 'The main purpose of the program is to allow members to learn about the different types of telescopes before they commit to a purchase. Each telescope package provides you with everything you need to use the telescope.', 'sharing-club' ),
+			),
+		);
+		if ( ! isset( $text[ $tag ] ) ) {
+			return '';
+		}
+		return '<div class="taas-loan-explanation"><p>' . implode( '</p><p>', array_map( 'esc_html', $text[ $tag ] ) ) . '</p></div>';
 	}
 
 	/**
@@ -678,7 +730,8 @@ class TAAS_Loan_Shortcodes {
 		if ( ! $posts ) {
 			return $html;
 		}
-		$html .= '<ul class="taas-loan-list">';
+		$recalls = $show_status ? self::recalls() : array();
+		$html   .= '<ul class="taas-loan-list">';
 		foreach ( $posts as $post ) {
 			$link   = get_permalink( $post );
 			$status = isset( $statuses[ $post->ID ] ) ? $statuses[ $post->ID ] : 'in';
@@ -696,6 +749,9 @@ class TAAS_Loan_Shortcodes {
 				$html .= self::status_badge( $status );
 			}
 			$html .= '</p>';
+			if ( isset( $recalls[ $post->ID ] ) ) {
+				$html .= '<p class="taas-loan-recall">' . esc_html( $recalls[ $post->ID ] ) . '</p>';
+			}
 			$html .= '<div class="taas-loan-row-desc">' . self::short_description_html( $post ) . '</div>';
 			$html .= '</div>';
 			$html .= '<div class="taas-loan-row-action"><a class="taas-loan-button" href="' . esc_url( $link ) . '">' . esc_html__( 'View details', 'sharing-club' ) . '</a></div>';
@@ -717,13 +773,18 @@ class TAAS_Loan_Shortcodes {
 		if ( ! $posts ) {
 			return '';
 		}
-		$html = '<h3 class="taas-loan-category">' . esc_html( $title ) . '</h3><ul class="taas-loan-grid">';
+		$recalls = $show_status ? self::recalls() : array();
+		$html    = '<h3 class="taas-loan-category">' . esc_html( $title ) . '</h3><ul class="taas-loan-grid">';
 		foreach ( $posts as $post ) {
 			$status = isset( $statuses[ $post->ID ] ) ? $statuses[ $post->ID ] : 'in';
-			$html  .= '<li class="taas-loan-item taas-loan-' . esc_attr( $status ) . '">';
+			$html  .= '<li class="taas-loan-item' . ( $show_status ? ' taas-loan-' . esc_attr( $status ) : '' ) . '">';
 			$html  .= '<a class="taas-loan-link" href="' . esc_url( get_permalink( $post ) ) . '">';
 			$html  .= '<span class="taas-loan-thumb">' . get_the_post_thumbnail( $post, 'medium', array( 'loading' => 'lazy' ) ) . '</span>';
-			$html  .= '<span class="taas-loan-name">' . esc_html( get_the_title( $post ) ) . '</span>';
+			$html  .= '<span class="taas-loan-name">' . esc_html( get_the_title( $post ) );
+			if ( isset( $recalls[ $post->ID ] ) ) {
+				$html .= '<span class="taas-loan-recall">' . esc_html( $recalls[ $post->ID ] ) . '</span>';
+			}
+			$html .= '</span>';
 			$html  .= '</a>';
 			if ( $show_status ) {
 				$html .= '<span class="taas-loan-status">' . esc_html( self::status_label( $status ) ) . '</span>';

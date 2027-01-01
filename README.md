@@ -71,8 +71,10 @@ Add this shortcode to any page or post (for example the existing Telescope Loan 
 ```
 
 1. **Category cards:** a card with a picture and name for each category (Telescopes, Premium Eyepieces, Accessories).
-2. **Click a category:** the same page lists its items. Each has a picture, name, short description, an **In / Out / Requested** label and a **View details** button.
-3. **Click an item:** a clean item page with a big picture, the full description and its status. Members can **Request this item**. Visitors who aren't logged in can still see everything, plus a box with **Log in to request** and **Join TAAS** buttons.
+2. **Click a category:** the same page lists its items. Each has a picture, name, short description, a **View details** button and, for members, an **In / Out / Requested** label.
+3. **Click an item:** a clean item page with a big picture, the full description and, for members, its status. Members can **Request this item**. Visitors who aren't logged in don't see whether it's in or out. Their button says **Click here to join TAAS and borrow this item.** and opens a box with **Log in** and **Join TAAS** buttons.
+
+If a package is on loan, members also see when it can be recalled: "This package can be recalled on" its return date, or, once that date has passed, "The package can be recalled and may be available in a few days."
 
 Borrowers' names are never shown. The old `/shared_item/` address and category addresses forward to this page.
 
@@ -95,10 +97,10 @@ In the block editor, add a **Shortcode** block and paste it in.
 | Shortcode | For | What it shows |
 | --- | --- | --- |
 | `[taas_loan_members]` | Members | Their own loans, requests and wait list places, then the equipment to request. Visitors are asked to log in or join |
-| `[taas_loan_non_members]` | Visitors | The equipment, for anyone to browse without logging in. Someone who tries to borrow an item is asked to log in or join TAAS |
+| `[taas_loan_non_members]` | Visitors | The equipment, for anyone to browse without logging in. Doesn't show what's in or out. Someone who tries to borrow an item is asked to log in or join TAAS |
 | `[taas_loan_manager]` | Telescope Loan Program Manager | **Program Statistics**: how many packages are in each category, how many are available, requested, on loan and being repaired, and the percentage on loan (not counting those being repaired); then links to every Loan Program menu item and the settings |
 
-The first two also take the options above. Links back from an item page go to the member page for members and the non-member page for visitors. A "member" is anyone who is logged in. The shortcodes are also listed at **Settings > TAAS Loan Program**.
+The first two start with an explanation of how the program works, above the category pictures, and also take the options above. Links back from an item page go to the member page for members and the non-member page for visitors. A "member" is anyone who is logged in. The shortcodes are also listed at **Settings > TAAS Loan Program**.
 
 ### Giving the manager access
 
@@ -189,7 +191,7 @@ On the command line: `wp taas-loan reset` (add `--keep-pictures` to keep the pic
 2. When the member picks it up, set the item's **Availability** to **Checked Out** on **All packages** and fill in the small box, or use **TAAS Loan Program > Check out** (or the **Check it out to them** button in the request email). The return date is set 30 days after pickup. The loan team (the Telescope Loan Program Manager email) and the member each get an email with the return date. Members who didn't request online can be checked out the same way.
 3. When it comes back, set it to **Returned** (on All packages, or **Mark as returned** on Lendings). If something's wrong, use **Damaged needs repair** instead: the website shows **Being repaired** and nobody can borrow it until it's marked Returned. Add a note on the loan (e.g. "missing lens cap") from Lendings > Edit.
 
-**Wait lists:** if every unit of a package is on loan or requested, its item page offers members a place on the wait list. Units with the same Package Number share one list. The bottom of the Lendings page shows each package's list in order, with contact details, and a **Check out** link when a unit is free. When a unit comes back, it's held for the first member in line, who gets an email. The website shows **On hold**, and only they can request it. If they leave the list or you **Remove** them, the next member gets the email. Requesting it or having it checked out takes a member off the list.
+**Wait lists:** if every unit of a package is on loan or requested, its item page offers members a place on the wait list. When someone joins, they and the Telescope Loan Program Manager each get an email with their place in line. Units with the same Package Number share one list. The bottom of the Lendings page shows each package's list in order, with contact details, and a **Check out** link when a unit is free. When a unit comes back, it's held for the first member in line, who gets an email. The website shows **On hold**, and only they can request it. If they leave the list or you **Remove** them, the next member gets the email. Requesting it or having it checked out takes a member off the list.
 
 The full step-by-step guide is in the admin at **TAAS Loan Program > Manual**.
 
@@ -201,6 +203,8 @@ Borrowers have to stay TAAS members while they have equipment.
 - Every morning around 6, the memberships of everyone who has a package are checked. If any has expired, the Telescope Loan Program Manager email gets one message listing them. Each expiration is emailed once; the date stays red on Lendings until they renew. A membership is good through its expiration date.
 - **Not on file** means no date was found. Members are matched by their WordPress account, or its email address in Participants Database.
 - WordPress runs daily jobs when someone visits the site, so on a quiet day the check can be late.
+
+**Return Request** on a package that's checked out emails the borrower, after asking you to confirm. It asks them to return the package when convenient, and to contact the Telescope Loan Program Manager to arrange a date, time and location. Replying reaches the manager. The list shows when it was last sent.
 
 **Contact** on a loan shows the borrower's email, phone numbers, address and membership, with a **Print** button. The address comes from the Participants Database fields `address`, `city`, `state` and `zip`.
 

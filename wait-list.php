@@ -333,8 +333,9 @@ class TAAS_Loan_Waitlist {
 		if ( wp_verify_nonce( sanitize_key( $_POST[ self::FIELD . '_nonce' ] ), self::FIELD . $post_id ) ) {
 			if ( 'leave' === $_POST[ self::FIELD ] ) {
 				self::leave( $post_id, get_current_user_id() );
-			} else {
-				self::join( $post_id, get_current_user_id() );
+			} elseif ( self::join( $post_id, get_current_user_id() ) ) {
+				$standing = self::standing( $post_id, get_current_user_id() );
+				TAAS_Loan_Notify::send_joined( get_post( $post_id ), wp_get_current_user(), $standing['position'], $standing['total'] );
 			}
 		}
 		wp_safe_redirect( get_permalink( $post_id ) );
