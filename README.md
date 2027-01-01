@@ -108,7 +108,7 @@ Site administrators can already use everything. For anyone else, an administrato
 
 **TAAS Loan Program > Equipment** lists every telescope, eyepiece and accessory TAAS owns. Click an ID to change or delete it, or **Add equipment** to add one. An ID (e.g. `TLS1`) can't be changed once it's added.
 
-Equipment is matched to packages by **Package Number**. A package's page lists its equipment by name under **In this package**; its edit screen also shows IDs, values and comments. If your theme has its own `single-shared_item.php`, add `TAAS_Loan_Equipment::render_item( $taas_package );` to it.
+Equipment is matched to packages by **Package Number**. A package's edit screen shows its equipment with IDs, values and comments. Its website page lists everything on its [inventory sheet](#inventory-sheets) under **In this package**, without IDs, or its equipment if it has no sheet. If your theme has its own `single-shared_item.php`, add `TAAS_Loan_Equipment::render_item( $taas_package );` to it.
 
 ## Telescope numbers
 
