@@ -4,6 +4,11 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [2.9.0] - 2027-01-01
+
+- Telescope packages have a **Size** and **Weight**, for the whole package, set in the **Telescope** box on the edit screen and shown on their website page.
+- What used to be a telescope's **Size** is now called **Aperture**. Apertures already entered are kept.
+
 ## [2.8.0] - 2027-01-01
 
 - The link back to the list on the equipment pages is a box with a left arrow.

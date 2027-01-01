@@ -224,7 +224,7 @@ class TAAS_Loan_Access {
 			__( 'Equipment', 'sharing-club' ) => array(
 				array( $page . TAAS_Loan_Equipment::PAGE, __( 'Equipment', 'sharing-club' ), __( 'Every telescope, eyepiece and accessory', 'sharing-club' ) ),
 				array( $page . TAAS_Loan_Inventory::PAGE, __( 'Inventory Sheets', 'sharing-club' ), __( 'What belongs in each package, to edit and print', 'sharing-club' ) ),
-				array( $page . TAAS_Loan_Telescopes::PAGE, __( 'Telescope Numbers', 'sharing-club' ), __( 'Telescopes by type, size and tracking', 'sharing-club' ) ),
+				array( $page . TAAS_Loan_Telescopes::PAGE, __( 'Telescope Numbers', 'sharing-club' ), __( 'Telescopes by type, aperture and tracking', 'sharing-club' ) ),
 			),
 			__( 'Setup', 'sharing-club' )     => array(
 				array( 'options-general.php?page=theme-settings', __( 'Settings', 'sharing-club' ), __( 'Emails, links and shortcodes', 'sharing-club' ) ),
