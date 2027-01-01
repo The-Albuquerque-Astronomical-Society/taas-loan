@@ -235,27 +235,97 @@ class TAAS_Loan_Access {
 	}
 
 	/**
-	 * What's requested, on loan, in repair and available now, for the manager page.
+	 * How many published packages of each category are available, requested, on loan and
+	 * being repaired. Each unit counts, and one in two categories counts in both.
+	 *
+	 * @return array<string,array<string,int>> Category name => status => number. 'held' is on hold for the wait list.
+	 */
+	private static function counts() {
+		$none  = array_fill_keys( array( 'in', 'requested', 'out', 'repair', 'held' ), 0 );
+		$names = get_terms(
+			array(
+				'taxonomy'   => TAAS_Loan_Shortcodes::TAXONOMY,
+				'hide_empty' => false,
+				'parent'     => 0,
+				'orderby'    => 'term_id',
+				'fields'     => 'id=>name',
+			)
+		);
+		$names = is_wp_error( $names ) ? array() : $names;
+		$out   = array_fill_keys( array_keys( $names ), $none );
+		$other = $none;
+
+		$statuses = TAAS_Loan_Shortcodes::statuses();
+		$packages = get_posts(
+			array(
+				'post_type'      => TAAS_Loan_Shortcodes::POST_TYPE,
+				'post_status'    => 'publish',
+				'posts_per_page' => -1,
+			)
+		);
+		foreach ( $packages as $package ) {
+			$status = isset( $statuses[ $package->ID ] ) ? $statuses[ $package->ID ] : 'in';
+			$terms  = get_the_terms( $package, TAAS_Loan_Shortcodes::TAXONOMY );
+			$tops   = array();
+			foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+				// A subcategory counts as the category it's in.
+				$above  = get_ancestors( $term->term_id, $term->taxonomy, 'taxonomy' );
+				$tops[] = $above ? end( $above ) : $term->term_id;
+			}
+			$tops = array_intersect( array_unique( $tops ), array_keys( $out ) );
+			foreach ( $tops as $top ) {
+				++$out[ $top ][ $status ];
+			}
+			if ( ! $tops ) {
+				++$other[ $status ];
+			}
+		}
+
+		$named = array();
+		foreach ( $out as $id => $count ) {
+			$named[ wp_specialchars_decode( $names[ $id ], ENT_QUOTES ) ] = $count;
+		}
+		if ( array_sum( $other ) ) {
+			$named[ __( 'No category', 'sharing-club' ) ] = $other;
+		}
+		return $named;
+	}
+
+	/**
+	 * Program Statistics on the manager page: a column for each category.
 	 *
 	 * @return string HTML.
 	 */
-	private static function right_now() {
-		$counts     = array_count_values( wp_list_pluck( TAAS_Loan_Shortcodes::loans(), 'status' ) );
-		$telescopes = TAAS_Loan_Telescopes::right_now();
-		// Telescopes being repaired can't be lent, so they don't count.
-		$usable = $telescopes['in'] + $telescopes['out'] + $telescopes['other'];
-		$stats  = array(
-			__( 'Requested', 'sharing-club' )                     => isset( $counts['requested'] ) ? $counts['requested'] : 0,
-			__( 'On loan', 'sharing-club' )                       => isset( $counts['out'] ) ? $counts['out'] : 0,
-			__( 'Being repaired', 'sharing-club' )                => isset( $counts['repair'] ) ? $counts['repair'] : 0,
-			__( 'Telescopes available for loan', 'sharing-club' ) => $telescopes['in'],
-			__( 'Telescope packages on loan', 'sharing-club' )    => $usable ? round( 100 * $telescopes['out'] / $usable ) . '%' : '—',
-		);
-		$html   = '<div class="taas-loan-now"><h2 class="taas-loan-heading">' . esc_html__( 'Right now', 'sharing-club' ) . '</h2><ul>';
-		foreach ( $stats as $label => $value ) {
-			$html .= '<li><strong>' . esc_html( $value ) . '</strong> <span>' . esc_html( $label ) . '</span></li>';
+	private static function statistics() {
+		$counts = self::counts();
+		if ( ! $counts ) {
+			return '';
 		}
-		return $html . '</ul></div>';
+		$rows = array(
+			'in'        => __( 'Available for loan', 'sharing-club' ),
+			'requested' => __( 'Requested', 'sharing-club' ),
+			'out'       => __( 'On loan', 'sharing-club' ),
+			'repair'    => __( 'Being repaired', 'sharing-club' ),
+		);
+		$html = '<div class="taas-loan-stats"><h2 class="taas-loan-heading">' . esc_html__( 'Program Statistics', 'sharing-club' ) . '</h2><table><thead><tr><td></td>';
+		foreach ( array_keys( $counts ) as $name ) {
+			$html .= '<th scope="col">' . esc_html( $name ) . '</th>';
+		}
+		$html .= '</tr></thead><tbody>';
+		foreach ( $rows as $status => $label ) {
+			$html .= '<tr><th scope="row">' . esc_html( $label ) . '</th>';
+			foreach ( $counts as $count ) {
+				$html .= '<td>' . (int) $count[ $status ] . '</td>';
+			}
+			$html .= '</tr>';
+		}
+		$html .= '<tr><th scope="row">' . esc_html__( 'Percentage on loan', 'sharing-club' ) . '</th>';
+		foreach ( $counts as $count ) {
+			// Packages being repaired can't be lent, so they don't count.
+			$usable = array_sum( $count ) - $count['repair'];
+			$html  .= '<td>' . ( $usable ? round( 100 * $count['out'] / $usable ) . '%' : '&mdash;' ) . '</td>';
+		}
+		return $html . '</tr></tbody></table></div>';
 	}
 
 	/**
@@ -274,7 +344,7 @@ class TAAS_Loan_Access {
 			return '<div class="taas-loan"><p class="taas-loan-note">' . esc_html__( 'This page is for the Telescope Loan Program Manager. Your account doesn\'t have access to it.', 'sharing-club' ) . '</p></div>';
 		}
 
-		$html = '<div class="taas-loan">' . self::right_now();
+		$html = '<div class="taas-loan">' . self::statistics();
 		foreach ( self::screens() as $heading => $links ) {
 			$html .= '<h2 class="taas-loan-heading">' . esc_html( $heading ) . '</h2><ul class="taas-loan-screens">';
 			foreach ( $links as $link ) {

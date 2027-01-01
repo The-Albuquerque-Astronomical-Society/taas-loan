@@ -516,40 +516,43 @@ article .entry-header.entry-header{
     margin-bottom: 2em;
 }
 
-/* Manager page: counts at the top */
-.taas-loan-now {
+/* Manager page: Program Statistics */
+.taas-loan-stats {
     margin: 0 0 2.5em;
+    overflow-x: auto;
     text-align: center;
 }
-.taas-loan .taas-loan-now h2 {
+.taas-loan .taas-loan-stats h2 {
     margin: 0 0 0.5em;
     font-size: 2em;
     text-align: center;
 }
-.taas-loan .taas-loan-now ul {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 1.25em 2em;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-.taas-loan .taas-loan-now li {
-    width: 8em;
-    margin: 0;
-    padding: 0;
+.taas-loan .taas-loan-stats table {
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
+    border: 0;
+    border-collapse: collapse;
     font-size: 1.15em;
     line-height: 1.3;
 }
-.taas-loan-now strong,
-.taas-loan-now span {
-    display: block;
+.taas-loan .taas-loan-stats th,
+.taas-loan .taas-loan-stats td {
+    padding: 0.5em 1em;
+    border: 0;
+    border-bottom: 1px solid var(--taas-loan-border);
+    background: transparent;
+    text-align: center;
+    vertical-align: middle;
 }
-.taas-loan-now strong {
+.taas-loan .taas-loan-stats tbody th {
+    font-weight: 400;
+    text-align: left;
+}
+.taas-loan .taas-loan-stats tbody td {
     color: var(--taas-loan-accent);
-    font-size: 2.2em;
-    line-height: 1.2;
+    font-size: 1.5em;
+    font-weight: 700;
 }
 
 /* Manager page: links to the admin screens */
@@ -644,6 +647,13 @@ article .entry-header.entry-header{
 
 /* Narrow spaces: phones, or themes with a narrow content column */
 @container (width <= 760px) {
+    .taas-loan .taas-loan-stats table {
+        font-size: 0.9em;
+    }
+    .taas-loan .taas-loan-stats th,
+    .taas-loan .taas-loan-stats td {
+        padding: 0.5em 0.35em;
+    }
     .taas-loan-row {
         grid-template-columns: 120px 1fr;
     }
@@ -662,5 +672,14 @@ article .entry-header.entry-header{
     }
     .taas-loan-detail-body {
         padding: 0;
+    }
+}
+@container (width <= 420px) {
+    .taas-loan .taas-loan-stats table {
+        font-size: 0.78em;
+    }
+    .taas-loan .taas-loan-stats th,
+    .taas-loan .taas-loan-stats td {
+        padding: 0.5em 0.2em;
     }
 }
