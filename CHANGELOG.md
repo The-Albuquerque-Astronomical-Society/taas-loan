@@ -4,6 +4,12 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [2.11.0] - 2027-01-01
+
+- **Right now** on the manager page is now **Program Statistics**, with a column for each category: how many packages are available, requested, on loan and being repaired, and the percentage on loan. Packages being repaired aren't counted in the percentage.
+- Each printed **Inventory Sheet** always fits on one page, 4 by 6 inches. Long sheets get smaller text instead of continuing on another sheet.
+- Items without an ID are printed below the others, side by side in two columns.
+
 ## [2.10.0] - 2027-01-01
 
 - All dates are shown as **MM/DD/YY**, on the screens, the website and in emails.
