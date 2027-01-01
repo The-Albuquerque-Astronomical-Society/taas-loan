@@ -624,26 +624,27 @@ class TAAS_Loan_Inventory {
 <meta name="viewport" content="width=device-width">
 <title><?php echo esc_html( $title ); ?></title>
 <style>
-	body { margin: 0; background: #f0f0f1; color: #000; font: 11pt/1.35 Arial, Helvetica, sans-serif; }
+	/* A sheet is at most 4 x 6 inches, whatever the paper. Sizes are in em so the script below can shrink them together. */
+	body { margin: 0; background: #f0f0f1; color: #000; font: 10pt/1.25 Arial, Helvetica, sans-serif; }
 	.bar { padding: 12px; text-align: center; }
 	.bar button { padding: 6px 18px; font-size: 14px; cursor: pointer; }
-	.sheet { box-sizing: border-box; width: 6in; max-width: 100%; margin: 0 auto 24px; padding: .4in; background: #fff; text-align: center; }
-	.sheet img { display: block; width: 3.4in; max-width: 100%; height: auto; margin: 0 auto 14px; }
+	.sheet { box-sizing: border-box; width: 4in; margin: 0 auto 24px; padding: .25in; background: #fff; text-align: center; }
+	.sheet img { display: block; width: 15em; max-width: 100%; height: auto; margin: 0 auto .5em; }
 	.sheet p { margin: 0; }
-	.sheet .first { font-size: 13pt; font-weight: bold; }
-	table { width: 100%; margin-top: 14px; border-collapse: collapse; }
-	caption { padding: 5px; border: 1px solid #000; border-bottom: 0; background: #d9e2f3; font-size: 14pt; font-weight: bold; }
-	th, td { padding: 4px 8px; border: 1px solid #000; overflow-wrap: anywhere; }
+	.sheet .first { font-size: 1.15em; font-weight: bold; }
+	table { width: 100%; margin-top: .6em; border-collapse: collapse; font-size: 1em; }
+	caption { padding: .2em; border: 1px solid #000; border-bottom: 0; background: #d9e2f3; font-size: 1.2em; font-weight: bold; }
+	th, td { padding: .15em .4em; border: 1px solid #000; overflow-wrap: anywhere; }
 	th { background: #ececec; }
 	tr { break-inside: avoid; }
 	td:nth-child(2) { text-align: left; }
-	.id { width: 5em; }
-	.detail { width: 6em; }
-	@page { margin: .5in; }
+	.id { width: 4.5em; }
+	.detail { width: 5em; }
+	@page { margin: 0; }
 	@media print {
 		body { background: none; }
 		.bar { display: none; }
-		.sheet { margin: 0 auto; padding: 0; }
+		.sheet { margin: 0 auto; break-inside: avoid; }
 		.sheet + .sheet { break-before: page; }
 		caption, th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 	}
@@ -675,7 +676,40 @@ class TAAS_Loan_Inventory {
 			}
 			echo '</tbody></table></div>';
 		}
-		echo "\n</body>\n</html>";
+		?>
+<script>
+	// Shrink each sheet until it's under 6 inches high (96px each, with a little to spare).
+	// One that would be too small to read continues on another sheet.
+	( function () {
+		var limit = 5.85 * 96, smallest = 6.5;
+		function tooHigh( sheet ) {
+			return sheet.getBoundingClientRect().height > limit;
+		}
+		function fit( sheet ) {
+			var size = 10, rows = sheet.querySelector( 'tbody' ), next, nextRows;
+			while ( tooHigh( sheet ) && size > smallest ) {
+				size -= 0.25;
+				sheet.style.fontSize = size + 'pt';
+			}
+			if ( ! tooHigh( sheet ) || rows.rows.length < 2 ) {
+				return;
+			}
+			next = sheet.cloneNode( true );
+			next.style.fontSize = '';
+			nextRows = next.querySelector( 'tbody' );
+			nextRows.textContent = '';
+			while ( tooHigh( sheet ) && rows.rows.length > 1 ) {
+				nextRows.insertBefore( rows.lastElementChild, nextRows.firstChild );
+			}
+			sheet.after( next );
+			fit( next );
+		}
+		document.querySelectorAll( '.sheet' ).forEach( fit );
+	}() );
+</script>
+</body>
+</html>
+		<?php
 		exit;
 	}
 }

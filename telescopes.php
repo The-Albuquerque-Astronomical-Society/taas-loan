@@ -307,6 +307,33 @@ class TAAS_Loan_Telescopes {
 	}
 
 	/**
+	 * How many telescopes are in and out now. Unlike numbers(), this counts every unit.
+	 *
+	 * @return array{in:int,out:int,repair:int,other:int} 'other' is requested or on hold.
+	 */
+	public static function right_now() {
+		$out      = array(
+			'in'     => 0,
+			'out'    => 0,
+			'repair' => 0,
+			'other'  => 0,
+		);
+		$statuses = TAAS_Loan_Shortcodes::statuses();
+		foreach ( TAAS_Loan_Waitlist::packages() as $package ) {
+			if ( ! isset( self::types()[ self::of_units( $package['units'] )['type'] ] ) ) {
+				continue;
+			}
+			foreach ( $package['units'] as $unit ) {
+				if ( 'publish' === get_post_status( $unit ) ) {
+					$status = isset( $statuses[ $unit ] ) ? $statuses[ $unit ] : 'in';
+					++$out[ isset( $out[ $status ] ) ? $status : 'other' ];
+				}
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Count telescope packages. Several units with one Package Number are one package.
 	 *
 	 * @return array{total:array,types:array,trackings:array} Each count has 'all', 'in', 'out' and 'other'.

@@ -33,6 +33,7 @@ class TAAS_Loan_Sorting {
 	public static function init() {
 		add_filter( 'manage_edit-shared_item_sortable_columns', array( __CLASS__, 'columns' ) );
 		add_filter( 'posts_clauses', array( __CLASS__, 'clauses' ), 10, 2 );
+		add_filter( 'post_date_column_time', array( __CLASS__, 'date_column' ), 10, 2 );
 		add_filter( 'pto/interface/query/args', array( __CLASS__, 'reorder_args' ) );
 		add_filter( 'posts_clauses', array( __CLASS__, 'reorder_clauses' ), 10, 2 );
 	}
@@ -57,6 +58,21 @@ class TAAS_Loan_Sorting {
 			'asc',
 		);
 		return $columns;
+	}
+
+	/**
+	 * Show the Date column as MM/DD/YY, like the other dates of the loan program.
+	 *
+	 * @param string  $shown Date and time from WordPress.
+	 * @param WP_Post $post  Post.
+	 * @return string
+	 */
+	public static function date_column( $shown, $post ) {
+		if ( 'shared_item' !== $post->post_type || '0000-00-00 00:00:00' === $post->post_date ) {
+			return $shown;
+		}
+		/* translators: 1: date, 2: time. */
+		return sprintf( __( '%1$s at %2$s', 'sharing-club' ), get_the_time( TAAS_Loan_Shortcodes::DATE_FORMAT, $post ), get_the_time( get_option( 'time_format' ), $post ) );
 	}
 
 	/**

@@ -186,7 +186,7 @@ class TAAS_Loan_Membership {
 		if ( '' === $date ) {
 			return __( 'Not on file', 'sharing-club' );
 		}
-		return self::NEVER === $date ? __( 'Never expires', 'sharing-club' ) : mysql2date( get_option( 'date_format' ), $date );
+		return self::NEVER === $date ? __( 'Never expires', 'sharing-club' ) : mysql2date( TAAS_Loan_Shortcodes::DATE_FORMAT, $date );
 	}
 
 	/**
@@ -249,7 +249,7 @@ class TAAS_Loan_Membership {
 			}
 			$out[ $key ]['loans'][] = array(
 				'title' => wp_specialchars_decode( get_the_title( (int) $loan->post_id ), ENT_QUOTES ),
-				'due'   => mysql2date( get_option( 'date_format' ), $loan->due ),
+				'due'   => mysql2date( TAAS_Loan_Shortcodes::DATE_FORMAT, $loan->due ),
 			);
 		}
 		return $out;
@@ -328,7 +328,7 @@ class TAAS_Loan_Membership {
 			return;
 		}
 		/* translators: %s: date and time. */
-		$text = sprintf( __( 'Memberships last checked: %s.', 'sharing-club' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $last['time'] ) ) . ' ';
+		$text = sprintf( __( 'Memberships last checked: %s.', 'sharing-club' ), wp_date( TAAS_Loan_Shortcodes::DATE_FORMAT . ' ' . get_option( 'time_format' ), $last['time'] ) ) . ' ';
 		/* translators: %d: number of members. */
 		$text .= $last['expired'] ? sprintf( _n( '%d member with a package had expired.', '%d members with a package had expired.', $last['expired'], 'sharing-club' ), $last['expired'] ) : __( 'No member with a package had expired.', 'sharing-club' );
 		if ( $last['unknown'] ) {
@@ -401,8 +401,8 @@ class TAAS_Loan_Membership {
 				__( 'Package', 'sharing-club' )            => esc_html( $loan->name ),
 			);
 			if ( 'requested' !== $loan->availability ) {
-				$rows[ __( 'Lending date', 'sharing-club' ) ] = esc_html( mysql2date( get_option( 'date_format' ), $loan->comment_date ) );
-				$rows[ __( 'Return date', 'sharing-club' ) ]  = esc_html( mysql2date( get_option( 'date_format' ), $loan->comment_date_gmt ) );
+				$rows[ __( 'Lending date', 'sharing-club' ) ] = esc_html( mysql2date( TAAS_Loan_Shortcodes::DATE_FORMAT, $loan->comment_date ) );
+				$rows[ __( 'Return date', 'sharing-club' ) ]  = esc_html( mysql2date( TAAS_Loan_Shortcodes::DATE_FORMAT, $loan->comment_date_gmt ) );
 			}
 			$id = 'taas-contact-' . (int) $loan->ID;
 			echo '<dialog class="taas-contact" id="' . esc_attr( $id ) . '" aria-labelledby="' . esc_attr( $id ) . '-name"><h2 id="' . esc_attr( $id ) . '-name">' . esc_html( '' !== $member['name'] ? $member['name'] : '—' ) . '</h2><table>';

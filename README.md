@@ -96,7 +96,7 @@ In the block editor, add a **Shortcode** block and paste it in.
 | --- | --- | --- |
 | `[taas_loan_members]` | Members | Their own loans, requests and wait list places, then the equipment to request. Visitors are asked to log in or join |
 | `[taas_loan_non_members]` | Visitors | The equipment, for anyone to browse without logging in. Someone who tries to borrow an item is asked to log in or join TAAS |
-| `[taas_loan_manager]` | Telescope Loan Program Manager | Links to every Loan Program menu item and the settings |
+| `[taas_loan_manager]` | Telescope Loan Program Manager | How many packages are requested, on loan and being repaired, how many telescopes are available and the percentage on loan; then links to every Loan Program menu item and the settings |
 
 The first two also take the options above. Links back from an item page go to the member page for members and the non-member page for visitors. A "member" is anyone who is logged in. The shortcodes are also listed at **Settings > TAAS Loan Program**.
 
@@ -126,6 +126,7 @@ If your theme has its own `single-shared_item.php`, add `TAAS_Loan_Telescopes::r
 
 - An item with an ID is a telescope, eyepiece or accessory from the Equipment page. Picking an ID fills in its description, which you can still change. Items without an ID are any text.
 - The edit page warns when a sheet and the equipment list disagree, e.g. an ID that belongs to another package.
+- A printed sheet is at most 4 inches wide and 6 inches high, on any paper. Long sheets get smaller text, and very long ones continue on another sheet.
 - The text under the logo is the same on every sheet, and can be changed at the bottom of the page.
 
 ## Package history
@@ -202,7 +203,7 @@ Borrowers have to stay TAAS members while they have equipment.
 
 **Contact** on a loan shows the borrower's email, phone numbers, address and membership, with a **Print** button. The address comes from the Participants Database fields `address`, `city`, `state` and `zip`.
 
-> **Note:** the Lendings list shows dates day first (`dd/mm/yyyy`).
+> **Note:** dates are shown as `MM/DD/YY` everywhere, whatever the site's date format is. Boxes for typing a date follow the computer's own settings.
 
 ## Planned features
 

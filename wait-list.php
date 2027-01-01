@@ -481,7 +481,7 @@ class TAAS_Loan_Waitlist {
 					</td>
 					<td><?php echo esc_html( $member['name'] ); ?><br><a href="<?php echo esc_url( 'mailto:' . $member['email'] ); ?>"><?php echo esc_html( $member['email'] ); ?></a></td>
 					<td><?php echo esc_html( $phones ? implode( ', ', $phones ) : '—' ); ?></td>
-					<td><?php echo esc_html( mysql2date( get_option( 'date_format' ), $entry['since'] ) ); ?></td>
+					<td><?php echo esc_html( mysql2date( TAAS_Loan_Shortcodes::DATE_FORMAT, $entry['since'] ) ); ?></td>
 					<td>
 						<?php if ( $free ) : ?>
 							<a href="<?php echo esc_url( TAAS_Loan_Checkout::page_url( $free, $entry['user_id'] ) ); ?>"><?php esc_html_e( 'Check out', 'sharing-club' ); ?></a> |
