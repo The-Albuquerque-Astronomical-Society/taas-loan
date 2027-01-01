@@ -4,6 +4,8 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [2.10.0] - 2027-01-01
+
 - All dates are shown as **MM/DD/YY**, on the screens, the website and in emails.
 - Printed **Inventory Sheets** are at most 4 inches wide and 6 inches high. Long sheets get smaller text, and very long ones continue on another sheet.
 - **Right now** on the manager page is larger and centered, and also shows how many telescopes are available for loan and the percentage of telescope packages on loan. Telescopes being repaired aren't counted in the percentage.
