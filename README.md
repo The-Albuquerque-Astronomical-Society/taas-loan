@@ -96,7 +96,7 @@ In the block editor, add a **Shortcode** block and paste it in.
 | --- | --- | --- |
 | `[taas_loan_members]` | Members | Their own loans, requests and wait list places, then the equipment to request. Visitors are asked to log in or join |
 | `[taas_loan_non_members]` | Visitors | The equipment, for anyone to browse without logging in. Someone who tries to borrow an item is asked to log in or join TAAS |
-| `[taas_loan_manager]` | Telescope Loan Program Manager | **Program Statistics**: how many packages of each category are available, requested, on loan and being repaired, and the percentage on loan (not counting those being repaired); then links to every Loan Program menu item and the settings |
+| `[taas_loan_manager]` | Telescope Loan Program Manager | **Program Statistics**: how many packages are in each category, how many are available, requested, on loan and being repaired, and the percentage on loan (not counting those being repaired); then links to every Loan Program menu item and the settings |
 
 The first two also take the options above. Links back from an item page go to the member page for members and the non-member page for visitors. A "member" is anyone who is logged in. The shortcodes are also listed at **Settings > TAAS Loan Program**.
 
@@ -112,7 +112,7 @@ Equipment is matched to packages by **Package Number**. A package's edit screen 
 
 ## Telescope numbers
 
-**TAAS Loan Program > Telescope Numbers** counts the telescope packages by type and aperture and by tracking, with how many are available and on loan right now. Units that share a Package Number count as one package. Drafts aren't counted.
+**TAAS Loan Program > Telescope Numbers** counts the telescope packages by type and aperture and by tracking. Units that share a Package Number count as one package. Drafts aren't counted.
 
 It uses each package's **Type**, **Aperture** and **Tracking**, which are also shown on its website page. Set them in the **Telescope** box on the package's edit screen. Apertures up to 25 are inches; bigger ones are millimeters. Refractors with "Solar" in their name are counted separately.
 
@@ -126,6 +126,7 @@ If your theme has its own `single-shared_item.php`, add `TAAS_Loan_Telescopes::r
 
 - An item with an ID is a telescope, eyepiece or accessory from the Equipment page. Picking an ID fills in its description, which you can still change. Items without an ID are any text.
 - The edit page warns when a sheet and the equipment list disagree, e.g. an ID that belongs to another package.
+- On a Mac, the page says to press ⌘P instead of showing a Print button, because the print window could go blank when opened by the button.
 - A printed sheet is at most 4 inches wide and 6 inches high, on any paper. Each package is on one page: long sheets get smaller text. Items without an ID are printed below the others, in two columns.
 - The text under the logo is the same on every sheet, and can be changed at the bottom of the page.
 

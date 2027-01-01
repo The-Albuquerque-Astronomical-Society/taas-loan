@@ -4,6 +4,10 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+- **Program Statistics** on the manager page also shows the number of packages in each category.
+- **Telescope Numbers** only shows the number of packages. The Share, Available, On loan and Requested columns are gone; **Program Statistics** shows what's available and on loan.
+- Fixed inventory sheets printing as a blank page on a Mac. The page now says to press **⌘P** instead of showing a **Print** button, which caused it. Other computers keep the button.
+
 ## [2.11.0] - 2027-01-01
 
 - **Right now** on the manager page is now **Program Statistics**, with a column for each category: how many packages are available, requested, on loan and being repaired, and the percentage on loan. Packages being repaired aren't counted in the percentage.
