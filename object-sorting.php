@@ -4,7 +4,8 @@
  *
  * WordPress already sorts Title and Date. This adds Package Number,
  * Availability, Categories and Excerpt, and starts the list sorted by Package
- * Number, smallest first.
+ * Number, smallest first. The Re-Order screen of the Post Types Order plugin
+ * starts in that order too.
  *
  * @package TAAS_Loan_Program
  */
@@ -32,6 +33,8 @@ class TAAS_Loan_Sorting {
 	public static function init() {
 		add_filter( 'manage_edit-shared_item_sortable_columns', array( __CLASS__, 'columns' ) );
 		add_filter( 'posts_clauses', array( __CLASS__, 'clauses' ), 10, 2 );
+		add_filter( 'pto/interface/query/args', array( __CLASS__, 'reorder_args' ) );
+		add_filter( 'posts_clauses', array( __CLASS__, 'reorder_clauses' ), 10, 2 );
 	}
 
 	/**
@@ -81,12 +84,7 @@ class TAAS_Loan_Sorting {
 
 		switch ( $orderby ) {
 			case 'taas_package':
-				$value = $wpdb->prepare(
-					"COALESCE((SELECT MAX(meta_value) FROM {$wpdb->postmeta} WHERE post_id = {$wpdb->posts}.ID AND meta_key = %s), '')",
-					TAAS_Loan_Package::META_KEY
-				);
-				// By number first, so 9 comes before 10.
-				$order = "$value = '', $value + 0 $dir, $value $dir";
+				$order = self::package_sql( $dir );
 				break;
 
 			case 'taas_availability':
@@ -112,6 +110,51 @@ class TAAS_Loan_Sorting {
 
 		$clauses['orderby'] = "$order, {$wpdb->posts}.post_title ASC, {$wpdb->posts}.ID ASC";
 		return $clauses;
+	}
+
+	/**
+	 * Mark the query of the Re-Order screen, so reorder_clauses() can find it.
+	 *
+	 * @param array $args Query arguments.
+	 * @return array
+	 */
+	public static function reorder_args( $args ) {
+		if ( isset( $args['post_type'] ) && 'shared_item' === $args['post_type'] ) {
+			$args['taas_reorder'] = true;
+		}
+		return $args;
+	}
+
+	/**
+	 * Sort the Re-Order screen by Package Number until a custom order is saved.
+	 * Saving gives each package its own menu_order, which then comes first.
+	 *
+	 * @param array    $clauses SQL parts.
+	 * @param WP_Query $query   Query.
+	 * @return array
+	 */
+	public static function reorder_clauses( $clauses, $query ) {
+		if ( $query->get( 'taas_reorder' ) ) {
+			global $wpdb;
+			$clauses['orderby'] = "{$wpdb->posts}.menu_order ASC, " . self::package_sql( 'ASC' ) . ", {$wpdb->posts}.post_title ASC, {$wpdb->posts}.ID ASC";
+		}
+		return $clauses;
+	}
+
+	/**
+	 * SQL that sorts by Package Number, with packages that have none last.
+	 *
+	 * @param string $dir ASC or DESC.
+	 * @return string
+	 */
+	private static function package_sql( $dir ) {
+		global $wpdb;
+		$value = $wpdb->prepare(
+			"COALESCE((SELECT MAX(meta_value) FROM {$wpdb->postmeta} WHERE post_id = {$wpdb->posts}.ID AND meta_key = %s), '')",
+			TAAS_Loan_Package::META_KEY
+		);
+		// By number first, so 9 comes before 10.
+		return "$value = '', $value + 0 $dir, $value $dir";
 	}
 
 	/**

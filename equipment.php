@@ -129,17 +129,46 @@ class TAAS_Loan_Equipment {
 	}
 
 	/**
+	 * Names of everything in a package: the items on its inventory sheet, in the
+	 * same order, or its equipment if it has no sheet.
+	 *
+	 * @param string $number Package Number.
+	 * @return string[]
+	 */
+	private static function contents( $number ) {
+		$items = TAAS_Loan_Inventory::get( trim( $number ) );
+		if ( ! $items ) {
+			return array_column( self::for_package( $number ), 'description' );
+		}
+		$equipment = self::all();
+		$out       = array();
+		foreach ( $items as $item ) {
+			$name = $item['description'];
+			if ( '' === $name && isset( $equipment[ $item['id'] ] ) ) {
+				$name = $equipment[ $item['id'] ]['description'];
+			}
+			// Focal length or magnification, unless the description already says it.
+			$detail = $item['detail'];
+			if ( '' !== $name && '' !== $detail && false === stripos( str_replace( ' ', '', $name ), str_replace( ' ', '', $detail ) ) ) {
+				$name .= ' (' . $detail . ')';
+			}
+			$out[] = $name;
+		}
+		return array_filter( $out, 'strlen' );
+	}
+
+	/**
 	 * Print what's in a package on its website page. IDs, values and comments are left out.
 	 *
 	 * @param string $number Package Number.
 	 */
 	public static function render_item( $number ) {
-		$rows = self::for_package( $number );
-		if ( ! $rows ) {
+		$names = self::contents( $number );
+		if ( ! $names ) {
 			return;
 		}
 		echo '<div class="taas-loan-equipment"><h2>' . esc_html__( 'In this package', 'sharing-club' ) . '</h2><ul>';
-		foreach ( array_count_values( array_column( $rows, 'description' ) ) as $description => $count ) {
+		foreach ( array_count_values( $names ) as $description => $count ) {
 			echo '<li>' . esc_html( $description . ( $count > 1 ? ' × ' . $count : '' ) ) . '</li>';
 		}
 		echo '</ul></div>';

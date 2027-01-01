@@ -289,8 +289,20 @@ article .entry-header.entry-header{
 .taas-loan-back {
     margin: 0 0 1.25em;
 }
-.taas-loan-back a {
+.taas-loan .taas-loan-back a {
+    display: inline-block;
+    padding: 0.5em 1em;
+    border: 1px solid var(--taas-loan-border);
+    border-radius: 4px;
+    background: #fff;
+    color: var(--taas-loan-accent);
+    font-weight: 600;
+    line-height: 1.2;
     text-decoration: none;
+}
+.taas-loan .taas-loan-back a:hover,
+.taas-loan .taas-loan-back a:focus {
+    border-color: var(--taas-loan-accent);
 }
 
 /* Category cards */

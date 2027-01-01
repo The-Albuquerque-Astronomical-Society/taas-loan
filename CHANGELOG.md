@@ -4,6 +4,10 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+- The link back to the list on the equipment pages is a box with a left arrow.
+- **Re-Order** starts sorted by **Package Number**, smallest first, until a custom order is saved.
+- **In this package** on a telescope package's page lists everything on its inventory sheet, in the same order, with focal lengths or magnifications. Packages without a sheet still list their equipment.
+
 ## [2.7.0] - 2026-12-29
 
 - **Lendings** shows when each borrower's TAAS membership expires, in red if it has expired. Dates come from Participants Database or Restrict Content Pro; choose which in the settings.
