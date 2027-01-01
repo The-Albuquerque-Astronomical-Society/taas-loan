@@ -4,6 +4,8 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [2.8.0] - 2027-01-01
+
 - The link back to the list on the equipment pages is a box with a left arrow.
 - **Re-Order** starts sorted by **Package Number**, smallest first, until a custom order is saved.
 - **In this package** on a telescope package's page lists everything on its inventory sheet, in the same order, with focal lengths or magnifications. Packages without a sheet still list their equipment.
