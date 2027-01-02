@@ -226,6 +226,7 @@ class TAAS_Loan_Access {
 			),
 			__( 'Equipment', 'sharing-club' ) => array(
 				array( $page . TAAS_Loan_Equipment::PAGE, __( 'Equipment', 'sharing-club' ), __( 'Every telescope, eyepiece and accessory', 'sharing-club' ) ),
+				array( $page . TAAS_Loan_Assets::PAGE, __( 'Asset Inventory', 'sharing-club' ), __( 'Total value of each category, to save as an Excel file', 'sharing-club' ) ),
 				array( $page . TAAS_Loan_Inventory::PAGE, __( 'Inventory Sheets', 'sharing-club' ), __( 'What belongs in each package, to edit and print', 'sharing-club' ) ),
 				array( $page . TAAS_Loan_Telescopes::PAGE, __( 'Telescope Numbers', 'sharing-club' ), __( 'Telescopes by type, aperture and tracking', 'sharing-club' ) ),
 			),

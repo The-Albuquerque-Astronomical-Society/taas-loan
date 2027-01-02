@@ -4,6 +4,10 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [2.14.0] - 2027-01-02
+
+- New **Asset Inventory** page, also linked from the manager page. It adds up the value of the telescopes, eyepieces and accessories, with a total for each category, and downloads as an Excel file that also lists every item.
+
 ## [2.13.2] - 2027-01-01
 
 - New **Have a question?** form at the bottom of the member equipment page. It emails the member's question to the Telescope Loan Program Manager, with the member's email and phone numbers. Replying goes to the member.
