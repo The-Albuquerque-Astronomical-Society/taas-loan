@@ -48,9 +48,6 @@ class TAAS_Loan_Shortcodes {
 	/** Post meta with an item's short description for lists. */
 	const SHORT_DESC = '_taas_short_description';
 
-	/** Pictures narrower than this are shown whole instead of stretched to fill a card. */
-	const CARD_IMAGE_MIN_WIDTH = 400;
-
 	/**
 	 * Register shortcodes and hooks.
 	 */
@@ -651,24 +648,13 @@ class TAAS_Loan_Shortcodes {
 	}
 
 	/**
-	 * Card picture HTML, flagged when too small to fill the card sharply.
+	 * Card picture HTML. The stylesheet makes every picture fill the same frame.
 	 *
 	 * @param int $image_id Attachment ID.
 	 * @return string HTML, or '' if missing.
 	 */
 	private static function card_image( $image_id ) {
-		$src = wp_get_attachment_image_src( $image_id, 'medium_large' );
-		if ( ! $src ) {
-			return '';
-		}
-		$attr = array(
-			'loading' => 'lazy',
-			'class'   => 'attachment-medium_large size-medium_large',
-		);
-		if ( (int) $src[1] < self::CARD_IMAGE_MIN_WIDTH ) {
-			$attr['class'] .= ' taas-loan-img-small';
-		}
-		return wp_get_attachment_image( $image_id, 'medium_large', false, $attr );
+		return wp_get_attachment_image( $image_id, 'medium_large', false, array( 'loading' => 'lazy' ) );
 	}
 
 	/**

@@ -308,7 +308,8 @@ article .entry-header.entry-header{
 /* Category cards */
 .taas-loan-cats {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    /* Three across, or fewer when there isn't room for 200px each. */
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(200px, (100% - 60px) / 3)), 1fr));
     gap: 30px;
     margin: 1.5em 0;
     padding: 0;
@@ -349,16 +350,6 @@ article .entry-header.entry-header{
     height: 100% !important;
     object-fit: cover;
 }
-/* Small photos: show whole at real size, never stretched. */
-.taas-loan .taas-loan-cat-image img.taas-loan-img-small {
-    inset: 0;
-    width: auto !important;
-    height: auto !important;
-    max-width: 100% !important;
-    max-height: 100% !important;
-    margin: auto;
-    object-fit: contain;
-}
 .taas-loan-cat-name {
     display: block;
     padding: 0.9em 1.1em;
@@ -369,12 +360,14 @@ article .entry-header.entry-header{
 
 /* How the program works, above the category cards */
 .taas-loan-explanation {
-    max-width: 75ch;
-    margin: 0 0 1.5em;
-    line-height: 1.6;
+    max-width: 900px;
+    margin: 0 auto 1.5em;
+    text-align: center;
 }
-.taas-loan-explanation p {
+.taas-loan .taas-loan-explanation p {
     margin: 0 0 0.8em;
+    font-size: 1.25em;
+    line-height: 1.5;
 }
 
 /* Category list */
