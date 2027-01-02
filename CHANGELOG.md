@@ -4,6 +4,11 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [2.15.0] - 2027-01-02
+
+- **Lendings** only lists packages that are checked out. Requests and packages being repaired are on **All packages**, which has new **Edit request**, **Cancel request** and **Edit repair notes** links. The **Open the Loan Portal** button in request emails goes there too.
+- **Lendings** has a **Package Number** column and starts sorted by it. Users are shown as "Lastname, Firstname". The id after each package's name and the **Availability** column are gone, and the columns are in a new order.
+
 ## [2.14.0] - 2027-01-02
 
 - New **Asset Inventory** page, also linked from the manager page. It adds up the value of the telescopes, eyepieces and accessories, with a total for each category, and downloads as an Excel file that also lists every item.

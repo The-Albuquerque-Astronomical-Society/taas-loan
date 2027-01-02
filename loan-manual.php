@@ -135,16 +135,16 @@ class TAAS_Loan_Manual {
 					<tr><td><strong>Damaged needs repair</strong></td><td>Being repaired</td><td>No</td><td>Broken or missing parts. It can't be requested or checked out until you mark it Returned.</td></tr>
 				</tbody>
 			</table>
-			<p>The status you pick is what the <strong>Availability</strong> column shows on <?php $a( $objects ); ?> and <?php $a( $lendings ); ?>, and what members see on the website.</p>
+			<p>The status you pick is what the <strong>Availability</strong> column shows on <?php $a( $objects ); ?>, and what members see on the website. <?php $a( $lendings ); ?> only lists packages that are <em>Checked Out</em>.</p>
 
 			<h2 id="request">When a request comes in</h2>
 			<ol>
 				<li>Open the request email. It has the member's contact details and a <em>Check it out to them</em> button.</li>
 				<li>Contact the member to arrange pickup. Replying to the email goes straight to them.</li>
-				<li>Requests are listed at the top of <?php $a( $lendings ); ?>, and the item shows <em>Requested</em> on <?php $a( $objects ); ?>.</li>
+				<li>The item shows <em>Requested</em> on <?php $a( $objects ); ?>. Click the <strong>Availability</strong> heading to group the requested ones together. Requests aren't on <?php $a( $lendings ); ?> until they're checked out.</li>
 				<li>When they pick it up, check it out (next section). Their request becomes the loan, so it isn't listed twice.</li>
 			</ol>
-			<p class="taas-tip">If a request isn't going ahead, open it on <?php $a( $lendings ); ?> (hover over the item name and click <em>Edit</em>) and set it to <em>Returned</em>, or delete it, so the item is available again.</p>
+			<p class="taas-tip">If a request isn't going ahead, click <strong>Cancel request</strong> under its Availability on <?php $a( $objects ); ?>, so the item is available again. The member isn't emailed.</p>
 
 			<h2 id="checkout">Checking an item out</h2>
 			<p>There are two ways. Both record the loan on <?php $a( $lendings ); ?> and can email the member and the loan team.</p>
@@ -183,21 +183,21 @@ class TAAS_Loan_Manual {
 				<li><?php $a( $history ); ?> lists everyone who has had each package, newest first, with the dates and number of days. Pick a package or type a borrower's name to narrow it down.</li>
 				<li>It keeps itself up to date. A checkout adds a line, and marking the package <em>Returned</em> or <em>Damaged needs repair</em> fills in the day it came back.</li>
 				<li><strong>Edit</strong> changes a line's package, borrower or dates. <strong>Delete</strong> removes it from the history. Neither changes the loan on <?php $a( $lendings ); ?>, and a package that's still out has to be marked returned there.</li>
-				<li>Deleting a finished loan on <?php $a( $lendings ); ?> keeps its history. Deleting one that's still out removes it.</li>
+				<li>Deleting a loan on <?php $a( $lendings ); ?> also removes it from the history.</li>
 			</ul>
 
 			<h2 id="damaged">Damaged items</h2>
 			<ol>
 				<li>Set the item to <em>Damaged needs repair</em>, on <?php $a( $objects ); ?> or with the <strong>Bulk actions</strong> on <?php $a( $lendings ); ?>.</li>
 				<li>The website shows <em>Being repaired</em>, and nobody can request or check it out.</li>
-				<li>Use <strong>Admin notes</strong> on the loan (Lendings &gt; Edit) to record what's wrong.</li>
+				<li>It's no longer on <?php $a( $lendings ); ?>. To record what's wrong, click <strong>Edit repair notes</strong> under its Availability on <?php $a( $objects ); ?> and fill in <strong>Admin notes</strong>.</li>
 				<li>Once it's fixed, set it to <em>Returned</em> and it's available again.</li>
 			</ol>
 
 			<h2 id="extend">Changing dates and late items</h2>
 			<ul>
 				<li><strong>To extend a loan or fix a date:</strong> on <?php $a( $lendings ); ?>, hover over the item name, click <em>Edit</em>, change the dates, and click <strong>Save</strong>. Changing the pickup date moves the return date to <?php echo esc_html( $days ); ?> days later; you can then change it by hand.</li>
-				<li><strong>Late items:</strong> an item stays <em>Checked Out</em> after its return date until you mark it Returned. To find late items, sort <?php $a( $lendings ); ?> by <strong>Return date</strong> and look for dates in the past.</li>
+				<li><strong>Late items:</strong> an item stays <em>Checked Out</em> after its return date until you mark it Returned. To find late items, sort <?php $a( $lendings ); ?> by <strong>Return Date</strong> and look for dates in the past.</li>
 			</ul>
 
 			<h2 id="members">Memberships and contact information</h2>
@@ -213,7 +213,7 @@ class TAAS_Loan_Manual {
 			<table class="widefat striped">
 				<tbody>
 					<tr><th scope="row"><?php $a( $objects ); ?></th><td>Every item in the program, with its <strong>Package Number</strong> and <strong>Availability</strong> dropdown. Hover over an item to edit it.</td></tr>
-					<tr><th scope="row"><?php $a( $lendings ); ?></th><td>Every request and loan: who has what, pickup and return dates, status and admin notes. Requests are at the top. Hover over an item name to <em>Edit</em> or <em>Delete</em> a loan. <strong>Bulk actions:</strong> Delete, Mark as returned, Mark as damaged needs repair.</td></tr>
+					<tr><th scope="row"><?php $a( $lendings ); ?></th><td>Every package that's checked out, by Package Number: who has it, when their membership expires, lending and return dates, wait list and admin notes. Click a heading to sort by it. Hover over an item name to <em>Edit</em> or <em>Delete</em> a loan. <strong>Bulk actions:</strong> Delete, Mark as returned, Mark as damaged needs repair.</td></tr>
 					<tr><th scope="row"><?php $a( $checkout ); ?></th><td>Check an item out to a member and send the emails.</td></tr>
 					<tr><th scope="row"><?php $a( $history ); ?></th><td>Who had each package and when (see <a href="#history">Package history</a>).</td></tr>
 					<tr><th scope="row"><?php $a( $add ); ?></th><td>Add a new item to the program.</td></tr>

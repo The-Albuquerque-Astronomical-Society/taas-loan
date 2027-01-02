@@ -8,8 +8,6 @@ if(!class_exists('WP_List_Table')){
 class Lending_Table extends WP_List_Table {
     /** Post ID => members waiting for its package. */
     private $waiting = array();
-    /** Post ID => its latest loan. */
-    private $latest = array();
 
     function __construct(){
         global $status, $page;
@@ -32,15 +30,12 @@ class Lending_Table extends WP_List_Table {
     }
     function column_default($item, $column_name){
         switch($column_name){
-            case 'user_nicename':
-                // Older and imported loans can have a name but no member account.
-                return esc_html(null !== $item->user_nicename ? $item->user_nicename : $item->comment_author);
-            case 'availability':
-                $labels = array( 'requested' => __( 'Requested', 'sharing-club' ) ) + TAAS_Loan_Shortcodes::states();
-                return esc_html( $labels[ $item->availability ] );
+            case 'number':
+            case 'user':
+            case 'fr_date_end':
+                return esc_html('' !== $item->$column_name ? $item->$column_name : '—');
             default:
-                //return print_r($item,true); //Show the whole array for troubleshooting purposes
-                return $item->$column_name;
+                return esc_html($item->$column_name);
         }
     }
     
@@ -56,10 +51,9 @@ class Lending_Table extends WP_List_Table {
         return TAAS_Loan_Return_Request::button($item);
     }
 
-    // Shown on each package's latest loan only, not on its past ones.
     function column_waitlist($item){
         $id = (int) $item->item_id;
-        if (empty($this->waiting[$id]) || !isset($this->latest[$id]) || $this->latest[$id]['id'] !== (int) $item->ID) {
+        if (empty($this->waiting[$id])) {
             return '—';
         }
         /* translators: %d: number of members waiting. */
@@ -70,25 +64,26 @@ class Lending_Table extends WP_List_Table {
         $columns = array(
             'cb'        => '<input type="checkbox" />', //Render a checkbox instead of text
             'name'     => __('Package', 'sharing-club'),
-            'user_nicename' => __('User', 'sharing-club'),
-            'expires' => __('Membership expires', 'sharing-club'),
-            'contact' => __('Contact', 'sharing-club'),
-            'fr_date_start' => __('Lending date', 'sharing-club'),
-            'fr_date_end' => __('Return date', 'sharing-club'),
-            'availability' => __('Availability', 'sharing-club'),
-            'return_request' => __('Return request', 'sharing-club'),
+            'number' => __('Package Number', 'sharing-club'),
+            'user' => __('User', 'sharing-club'),
+            'expires' => __('Membership Expires', 'sharing-club'),
+            'fr_date_start' => __('Lending Date', 'sharing-club'),
+            'fr_date_end' => __('Return Date', 'sharing-club'),
             'waitlist' => __('Wait List', 'sharing-club'),
-            'note' => __('Admin notes', 'sharing-club'),
+            'note' => __('Admin Notes', 'sharing-club'),
+            'return_request' => __('Return Request', 'sharing-club'),
+            'contact' => __('Contact', 'sharing-club'),
         );
         return $columns;
     }
     function get_sortable_columns() {
         $sortable_columns = array(
             'name'     => array('name',false),
-            'user_nicename'     => array('user_nicename',false),
+            // The list starts sorted by this one.
+            'number'     => array('number',false,__('Package Number', 'sharing-club'),__('Table ordered by Package Number.', 'sharing-club'),'asc'),
+            'user'     => array('user',false),
             'fr_date_start'     => array('fr_date_start',false),
             'fr_date_end'     => array('fr_date_end',false),
-            'availability'     => array('availability',false),
             'expires'     => array('expires',false),
             'note' => array('note',false),
         );
@@ -103,11 +98,11 @@ class Lending_Table extends WP_List_Table {
         );
         
         //Return the title contents
-        return sprintf('%1$s <span style="color:silver">(id:%2$s)</span>%3$s',
-            /*$1%s*/ $item->name,
-            /*$2%s*/ $item->ID,
-            /*$3%s*/ $this->row_actions($actions)
-        );
+        return esc_html($item->name) . $this->row_actions($actions);
+    }
+
+    function no_items() {
+        esc_html_e('No packages are checked out.', 'sharing-club');
     }
     
     function get_bulk_actions() {
@@ -166,54 +161,49 @@ class Lending_Table extends WP_List_Table {
         $this->_column_headers = array($columns, $hidden, $sortable);
         $this->process_bulk_action();
         
-        $columns_sql = array(
+        // Column => what it's sorted by.
+        $sorts = array(
             'name'          => 'name',
-            'user_nicename' => 'user_nicename',
-            'fr_date_start' => 'lending.comment_date',
-            'fr_date_end'   => 'lending.comment_date_gmt',
+            'number'        => 'number',
+            'user'          => 'user',
+            'expires'       => 'expires',
+            'fr_date_start' => 'comment_date',
+            'fr_date_end'   => 'comment_date_gmt',
             'note'          => 'note',
         );
         $orderby = (!empty($_REQUEST['orderby'])) ? sanitize_key($_REQUEST['orderby']) : '';
-        $order   = (!empty($_REQUEST['order']) && 'asc' === strtolower($_REQUEST['order'])) ? 'ASC' : 'DESC';
-        $sort    = isset($columns_sql[$orderby]) ? $columns_sql[$orderby] : 'lending.comment_date_gmt';
+        $sort    = isset($sorts[$orderby]) ? $sorts[$orderby] : 'number';
+        $desc    = isset($sorts[$orderby]) && !empty($_REQUEST['order']) && 'desc' === strtolower($_REQUEST['order']);
 
-        $query = $wpdb->prepare("SELECT lending.comment_ID AS ID, lending.comment_post_ID AS item_id, users.user_nicename, objects.post_title AS name, lending.comment_agent AS note, lending.comment_author, lending.comment_author_email, lending.user_id, lending.comment_date, lending.comment_date_gmt,
-        DATE_FORMAT(lending.comment_date, '%%m/%%d/%%y') AS fr_date_start, DATE_FORMAT(lending.comment_date_gmt, '%%m/%%d/%%y') AS fr_date_end, meta.meta_value AS state
+        // Only packages that are checked out now, going by each one's latest loan like the website does.
+        $out = wp_list_pluck(wp_list_filter(TAAS_Loan_Shortcodes::loans(), array('status' => 'out')), 'id');
+        $ids = implode(',', array_map('intval', $out));
+        $data = !$ids ? array() : $wpdb->get_results("SELECT lending.comment_ID AS ID, lending.comment_post_ID AS item_id, objects.post_title AS name, lending.comment_agent AS note, lending.comment_author, lending.comment_author_email, lending.user_id, lending.comment_date, lending.comment_date_gmt
         FROM ".$wpdb->comments." AS lending
-        LEFT JOIN ".$wpdb->posts." AS objects ON (objects.ID = lending.comment_post_ID)
-        LEFT JOIN ".$wpdb->users." AS users ON (users.ID = lending.user_id)
-        LEFT JOIN ".$wpdb->commentmeta." AS meta ON (meta.comment_id = lending.comment_ID AND meta.meta_key = %s)
-        WHERE objects.post_type = 'shared_item' AND lending.comment_type = 'lending'
-        ORDER BY $sort $order", TAAS_Loan_Shortcodes::STATE_META);
-        $data = $wpdb->get_results($query);
+        INNER JOIN ".$wpdb->posts." AS objects ON (objects.ID = lending.comment_post_ID)
+        WHERE objects.post_type = 'shared_item' AND lending.comment_ID IN ($ids)");
         foreach ($data as $row) {
-            $row->availability = TAAS_Loan_Shortcodes::lending_state($row->comment_date, $row->comment_date_gmt, (string) $row->state);
+            $row->availability = 'out';
+            $row->fr_date_start = mysql2date(TAAS_Loan_Shortcodes::DATE_FORMAT, $row->comment_date);
+            // Older loans can have no return date.
+            $row->fr_date_end = 0 === strpos($row->comment_date_gmt, '0000') ? '' : mysql2date(TAAS_Loan_Shortcodes::DATE_FORMAT, $row->comment_date_gmt);
+            $row->number = TAAS_Loan_Package::get($row->item_id);
+            $row->user = TAAS_Loan_Notify::last_first(get_userdata((int) $row->user_id), (string) $row->comment_author);
+            $row->expires = TAAS_Loan_Membership::expires($row->user_id);
         }
 
-        // Requests first, then items out, needing repair, and returned.
-        $rank = array('requested' => 0, 'out' => 1, 'damaged' => 2, 'returned' => 3);
-        if ('availability' === $orderby) {
-            usort($data, function ($a, $b) use ($rank, $order) {
-                $cmp = $rank[$a->availability] - $rank[$b->availability];
-                return 'ASC' === $order ? $cmp : -$cmp;
-            });
-        } elseif ('expires' === $orderby) {
-            // Dates that aren't on file always go last.
-            usort($data, function ($a, $b) use ($order) {
-                $a = TAAS_Loan_Membership::expires($a->user_id);
-                $b = TAAS_Loan_Membership::expires($b->user_id);
-                if ('' === $a || '' === $b) {
-                    return ('' === $a) <=> ('' === $b);
-                }
-                return 'ASC' === $order ? strcmp($a, $b) : strcmp($b, $a);
-            });
-        } elseif ('' === $orderby) {
-            // Keeps the date order within each group.
-            uksort($data, function ($a, $b) use ($data, $rank) {
-                return ($rank[$data[$a]->availability] - $rank[$data[$b]->availability]) ?: ($a - $b);
-            });
-            $data = array_values($data);
-        }
+        usort($data, function ($a, $b) use ($sort, $desc) {
+            $x = (string) $a->$sort;
+            $y = (string) $b->$sort;
+            // Empty ones go last in both directions.
+            if (('' === $x) !== ('' === $y)) {
+                return '' === $x ? 1 : -1;
+            }
+            // Natural order, so 9 comes before 10.
+            $cmp = strnatcasecmp($x, $y);
+            $cmp = $desc ? -$cmp : $cmp;
+            return $cmp ?: (strnatcasecmp($a->name, $b->name) ?: $a->ID - $b->ID);
+        });
 
         $current_page = $this->get_pagenum();
         $total_items = count($data);
@@ -221,13 +211,8 @@ class Lending_Table extends WP_List_Table {
         
         $data = array_slice($data,(($current_page-1)*$per_page),$per_page);
 
-        foreach ($data as $row) {
-            $row->expires = TAAS_Loan_Membership::expires($row->user_id);
-        }
-
         $this->items = $data;
         $this->waiting = TAAS_Loan_Waitlist::counts();
-        $this->latest = TAAS_Loan_Shortcodes::loans();
         
         $this->set_pagination_args( array(
             'total_items' => $total_items,                  //WE have to calculate the total number of items

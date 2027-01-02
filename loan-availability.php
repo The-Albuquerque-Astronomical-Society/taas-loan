@@ -124,6 +124,27 @@ class TAAS_Loan_Availability {
 		}
 		echo '</select> <span class="taas-availability-msg" aria-live="polite"></span>';
 		echo '<div class="taas-availability-box"></div>';
+		self::render_links( $loan );
+	}
+
+	/**
+	 * Links to change a request or a repair, which aren't on the Lendings page.
+	 *
+	 * @param array $loan From loan().
+	 */
+	private static function render_links( array $loan ) {
+		if ( ! in_array( $loan['status'], array( 'requested', 'repair' ), true ) ) {
+			return;
+		}
+		$page = 'edit.php?post_type=shared_item&page=';
+		$edit = admin_url( $page . 'display_lending_form&action=edit&ID=' . $loan['id'] );
+		if ( 'repair' === $loan['status'] ) {
+			echo '<a href="' . esc_url( $edit ) . '">' . esc_html__( 'Edit repair notes', 'sharing-club' ) . '</a>';
+			return;
+		}
+		$cancel = admin_url( $page . 'display_lending_table&action=delete&lending[0]=' . $loan['id'] );
+		echo '<a href="' . esc_url( $edit ) . '">' . esc_html__( 'Edit request', 'sharing-club' ) . '</a> | ';
+		echo '<a href="' . esc_url( $cancel ) . '" onclick="return confirm( this.dataset.ask );" data-ask="' . esc_attr__( 'Delete this request, so the package is available again? No email is sent to the member who requested it.', 'sharing-club' ) . '">' . esc_html__( 'Cancel request', 'sharing-club' ) . '</a>';
 	}
 
 	/**
@@ -180,7 +201,7 @@ class TAAS_Loan_Availability {
 		}
 
 		if ( 'requested' === $loan['status'] ) {
-			wp_send_json_error( __( 'This item is requested. Check it out or update it on the Lendings page.', 'sharing-club' ) );
+			wp_send_json_error( __( 'This item is requested. Check it out, or cancel the request.', 'sharing-club' ) );
 		}
 
 		if ( $loan['id'] ) {
@@ -193,7 +214,7 @@ class TAAS_Loan_Availability {
 			wp_send_json_success();
 		}
 
-		// Never lent out but damaged: add a lending so it shows on the Lendings page.
+		// Never lent out but damaged: add a lending to keep the status and notes.
 		global $wpdb;
 		$user  = wp_get_current_user();
 		$today = current_datetime();

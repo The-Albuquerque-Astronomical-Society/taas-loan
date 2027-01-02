@@ -195,7 +195,7 @@ function scwp_meta_box_handler( $item ) {
                     <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $item['state'], $key ); ?>><?php echo esc_html( $label ); ?></option>
                 <?php endforeach; ?>
             </select>
-            <p class="description"><?php esc_html_e( 'Shown as Availability on the Lendings page. "Damaged needs repair" shows the item as being repaired on the website.', 'sharing-club' ); ?></p>
+            <p class="description"><?php esc_html_e( 'Only packages that are checked out are on the Lendings page. "Damaged needs repair" shows the item as being repaired on the website.', 'sharing-club' ); ?></p>
         </td>
     </tr>
     <tr class="form-field">

@@ -216,7 +216,7 @@ class TAAS_Loan_Checkout {
 			'dates'  => __( 'Enter both a pickup date and a return date.', 'sharing-club' ),
 			'order'  => __( 'The return date can\'t be before the pickup date.', 'sharing-club' ),
 			'state'  => __( 'Pick a status.', 'sharing-club' ),
-			'out'    => __( 'That item is checked out or needs repair. Mark it as returned on the Lendings page first.', 'sharing-club' ),
+			'out'    => __( 'That item is checked out or needs repair. Mark it as returned on All packages first.', 'sharing-club' ),
 			'save'   => __( 'The checkout could not be saved. Please try again.', 'sharing-club' ),
 		);
 		return isset( $messages[ $error ] ) ? $messages[ $error ] : __( 'Something went wrong.', 'sharing-club' );
@@ -450,7 +450,7 @@ class TAAS_Loan_Checkout {
 									<option value="<?php echo esc_attr( $key ); ?>" <?php selected( 'out', $key ); ?>><?php echo esc_html( $label ); ?></option>
 								<?php endforeach; ?>
 							</select>
-							<p class="description"><?php esc_html_e( 'Shown as Availability on the Lendings page. Emails are only sent for "Checked Out".', 'sharing-club' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Only packages that are checked out are on the Lendings page. Emails are only sent for "Checked Out".', 'sharing-club' ); ?></p>
 						</td>
 					</tr>
 					<tr>

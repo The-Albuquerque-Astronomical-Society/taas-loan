@@ -88,12 +88,21 @@ class TAAS_Loan_Notify {
 	}
 
 	/**
-	 * Where the Telescope Loan Program Manager handles requests.
+	 * The Lendings page: what's checked out, and the wait lists.
 	 *
 	 * @return string
 	 */
 	public static function portal_url() {
 		return admin_url( 'edit.php?post_type=shared_item&page=display_lending_table' );
+	}
+
+	/**
+	 * Where the Telescope Loan Program Manager handles requests: All packages.
+	 *
+	 * @return string
+	 */
+	public static function requests_url() {
+		return admin_url( 'edit.php?post_type=shared_item' );
 	}
 
 	/**
@@ -674,7 +683,7 @@ class TAAS_Loan_Notify {
 			__( 'Home', 'sharing-club' ) . ': ' . ( '' !== $member['home'] ? $member['home'] : $none ),
 			__( 'Username', 'sharing-club' ) . ': ' . $member['username'],
 			'',
-			__( 'Open the Loan Portal', 'sharing-club' ) . ': ' . self::portal_url(),
+			__( 'Open the Loan Portal', 'sharing-club' ) . ': ' . self::requests_url(),
 		);
 		return implode( "\n", $lines ) . "\n";
 	}
@@ -759,6 +768,33 @@ class TAAS_Loan_Notify {
 			'user_id'  => (int) $user->ID,
 			'found'    => (bool) $record,
 		);
+	}
+
+	/**
+	 * A member's name as "Lastname, Firstname", from the same places as member_contact().
+	 *
+	 * @param WP_User|false $user  Member, or false for a loan with no member account.
+	 * @param string        $other Name to use if there is no account.
+	 * @return string
+	 */
+	public static function last_first( $user, $other = '' ) {
+		$name = trim( $other );
+		if ( $user ) {
+			$record = self::pdb_record( $user->user_email );
+			$names  = array(
+				array( $record['last_name'] ?? '', $record['first_name'] ?? '' ),
+				array( $user->last_name, $user->first_name ),
+			);
+			foreach ( $names as $parts ) {
+				$parts = array_filter( array_map( 'trim', array_map( 'strval', $parts ) ), 'strlen' );
+				if ( $parts ) {
+					return implode( ', ', $parts );
+				}
+			}
+			$name = trim( $user->display_name );
+		}
+		// Only a full name to go by: the last word is taken as the last name.
+		return false === strpos( $name, ',' ) ? (string) preg_replace( '/^(.+)\s+(\S+)$/su', '$2, $1', $name ) : $name;
 	}
 
 	/**
@@ -916,7 +952,7 @@ class TAAS_Loan_Notify {
 	<tr><td align="center" style="padding:24px 28px;">
 		<?php
 		$check_out = TAAS_Loan_Checkout::page_url( $post->ID, $member['user_id'] );
-		echo self::button_html( $check_out, __( 'Check it out to them', 'sharing-club' ) ) . self::button_html( self::portal_url(), __( 'Open the Loan Portal', 'sharing-club' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside.
+		echo self::button_html( $check_out, __( 'Check it out to them', 'sharing-club' ) ) . self::button_html( self::requests_url(), __( 'Open the Loan Portal', 'sharing-club' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside.
 		?>
 	</td></tr>
 	<tr><td style="padding:16px 28px 24px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:13px;line-height:1.5;">

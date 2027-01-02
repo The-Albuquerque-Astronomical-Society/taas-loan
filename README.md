@@ -33,7 +33,7 @@ It's based on the [Sharing Club](https://wordpress.org/plugins/sharing-club/) pl
 **For loan volunteers (admins)**
 - Add equipment with photos, descriptions and categories
 - Get an email when a member requests an item
-- See every loan: who borrowed what, when it went out, when it's due back, and whether it's out, returned or damaged
+- See what's checked out: who has it, when it went out and when it's due back
 - Add private notes to an item (e.g. serial number, storage spot) or to a loan (e.g. "returned with missing lens cap")
 
 ## Requirements
@@ -193,7 +193,9 @@ On the command line: `wp taas-loan reset` (add `--keep-pictures` to keep the pic
 
 1. A logged-in member clicks the request button on an item. The Telescope Loan Program Manager gets an email with the item, the member's name, email, mobile and home phone, and an **Open the Loan Portal** button, and the item shows as **requested**. Phone numbers come from the member's Participants Database record with the same email as their WordPress account. Replying to the email goes straight to the member. The member also gets a confirmation email saying the Telescope Loan Program Manager will be in touch.
 2. When the member picks it up, set the item's **Availability** to **Checked Out** on **All packages** and fill in the small box, or use **TAAS Loan Program > Check out** (or the **Check it out to them** button in the request email). The return date is set 30 days after pickup. The loan team (the Telescope Loan Program Manager email) and the member each get an email with the return date. Members who didn't request online can be checked out the same way.
-3. When it comes back, set it to **Returned** (on All packages, or **Mark as returned** on Lendings). If something's wrong, use **Damaged needs repair** instead: the website shows **Being repaired** and nobody can borrow it until it's marked Returned. Add a note on the loan (e.g. "missing lens cap") from Lendings > Edit.
+3. When it comes back, set it to **Returned** (on All packages, or **Mark as returned** on Lendings). If something's wrong, use **Damaged needs repair** instead: the website shows **Being repaired** and nobody can borrow it until it's marked Returned. Add a note (e.g. "missing lens cap") with **Edit repair notes** under its Availability on All packages.
+
+**Lendings** lists only the packages that are checked out, sorted by Package Number. Requests and packages being repaired are on **All packages**, with **Edit request**, **Cancel request** or **Edit repair notes** under their Availability.
 
 **Wait lists:** if every unit of a package is on loan or requested, its item page offers members a place on the wait list. When someone joins, they and the Telescope Loan Program Manager each get an email with their place in line. Units with the same Package Number share one list. The bottom of the Lendings page shows each package's list in order, with contact details, and a **Check out** link when a unit is free. When a unit comes back, it's held for the first member in line, who gets an email. The website shows **On hold**, and only they can request it. If they leave the list or you **Remove** them, the next member gets the email. Requesting it or having it checked out takes a member off the list.
 
