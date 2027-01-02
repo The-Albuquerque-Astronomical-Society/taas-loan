@@ -4,6 +4,9 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+- The explanation on the member and non-member equipment pages is larger and centered over the category pictures.
+- The category pictures are all the same size, three across when there's room. Small photos used to be shown smaller than the others.
+
 ## [2.13.0] - 2027-01-01
 
 - Visitors who aren't logged in no longer see whether packages are in or out, on the equipment pages or the item pages. Neither does anyone on the `[taas_loan_non_members]` page.
