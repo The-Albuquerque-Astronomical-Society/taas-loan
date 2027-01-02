@@ -1,7 +1,7 @@
 <?php
 /**
  * Borrowers' TAAS memberships: expiration dates and contact information on the
- * Lendings page, and a daily check that emails the Telescope Loan Program Manager
+ * Package Status page, and a daily check that emails the Telescope Loan Program Manager
  * once when someone who has a package is no longer a member.
  *
  * Expiration dates come from Participants Database or Restrict Content Pro. They're
@@ -301,7 +301,7 @@ class TAAS_Loan_Membership {
 	}
 
 	/* ------------------------------------------------------------------
-	 * Lendings page
+	 * Package Status page
 	 * ------------------------------------------------------------------ */
 
 	/**
@@ -344,7 +344,7 @@ class TAAS_Loan_Membership {
 	/**
 	 * The Contact button of a loan.
 	 *
-	 * @param object $loan Row of the Lendings list.
+	 * @param object $loan Row of the Package Status list.
 	 * @return string HTML.
 	 */
 	public static function button( $loan ) {
@@ -357,7 +357,7 @@ class TAAS_Loan_Membership {
 	/**
 	 * The contact information that the buttons open, one for each loan on the page.
 	 *
-	 * @param object[] $loans Rows of the Lendings list.
+	 * @param object[] $loans Rows of the Package Status list.
 	 */
 	public static function render_contacts( array $loans ) {
 		?>
@@ -454,7 +454,7 @@ class TAAS_Loan_Membership {
 			foreach ( $choices as $value => $label ) {
 				echo '<option value="' . esc_attr( $value ) . '"' . selected( (string) scwp_get_option( self::SETTING ), $value, false ) . '>' . esc_html( $label ) . '</option>';
 			}
-			echo '</select><p class="description">' . esc_html__( 'Where to find when a TAAS membership expires. It\'s shown on Lendings and checked every morning; the Telescope Loan Program Manager gets an email if someone who has a package has expired.', 'sharing-club' ) . '</p>';
+			echo '</select><p class="description">' . esc_html__( 'Where to find when a TAAS membership expires. It\'s shown on Package Status and checked every morning; the Telescope Loan Program Manager gets an email if someone who has a package has expired.', 'sharing-club' ) . '</p>';
 		} else {
 			echo '<p class="description" id="scwp-expiry-source">' . esc_html__( 'Neither Participants Database nor Restrict Content Pro is active, so memberships can\'t be checked.', 'sharing-club' ) . '</p>';
 		}

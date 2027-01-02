@@ -265,8 +265,8 @@ function scwp_add_menu_item(){
     if ( current_user_can( TAAS_Loan_Access::CAP ) ) {
         add_submenu_page(
             'edit.php?post_type=shared_item', 
-            __('Lendings', 'sharing-club'), 
-            __('Lendings', 'sharing-club'), 
+            __('Package Status', 'sharing-club'), 
+            __('Package Status', 'sharing-club'), 
             TAAS_Loan_Access::CAP, 
             'display_lending_table', 
             'scwp_display_lending_table'
@@ -383,6 +383,9 @@ require_once plugin_dir_path( __FILE__ ) . 'admin-options.php';
 
 // EQUIPMENT DATABASE
 require_once plugin_dir_path( __FILE__ ) . 'equipment.php';
+
+// PACKAGE STATUS PAGE
+require_once plugin_dir_path( __FILE__ ) . 'package-status.php';
 
 // ASSET INVENTORY
 require_once plugin_dir_path( __FILE__ ) . 'asset-inventory.php';

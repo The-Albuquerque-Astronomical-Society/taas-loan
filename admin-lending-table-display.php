@@ -25,12 +25,16 @@ if(!class_exists('Lending_Table')){
     $testListTable = new Lending_Table();
     //Fetch, prepare, sort, and filter our data...
     $testListTable->prepare_items();
+    // After prepare_items(), which also carries out the actions.
+    $taas_requested = TAAS_Loan_Status::rows( 'requested' );
+    $taas_damaged   = TAAS_Loan_Status::rows( 'repair' );
     
     ?>
     <div class="wrap">
         
         <div id="icon-users" class="icon32"><br/></div>
-        <h2><?php __('Lendings', 'sharing-club'); ?> <a class="add-new-h2" href="<?php echo get_admin_url(get_current_blog_id(), 'admin.php?page=display_lending_form&post_type=shared_item');?>"><?php _e('Add new lending', 'sharing-club')?></a> <a class="add-new-h2" href="<?php echo esc_url( TAAS_Loan_Checkout::page_url() ); ?>"><?php esc_html_e( 'Check out an item', 'sharing-club' ); ?></a></h2>
+        <h1 class="wp-heading-inline"><?php esc_html_e( 'Package Status', 'sharing-club' ); ?></h1> <a class="add-new-h2" href="<?php echo get_admin_url(get_current_blog_id(), 'admin.php?page=display_lending_form&post_type=shared_item');?>"><?php _e('Add new lending', 'sharing-club')?></a> <a class="add-new-h2" href="<?php echo esc_url( TAAS_Loan_Checkout::page_url() ); ?>"><?php esc_html_e( 'Check out an item', 'sharing-club' ); ?></a>
+        <hr class="wp-header-end">
         <?php
             $message = '';
             if ('delete' === $testListTable->current_action()) {
@@ -40,6 +44,8 @@ if(!class_exists('Lending_Table')){
         ?>
         <?php TAAS_Loan_Return_Request::render_result(); ?>
         <?php TAAS_Loan_Membership::render_status(); ?>
+        <?php TAAS_Loan_Status::render_nav( (int) $testListTable->get_pagination_arg( 'total_items' ), count( $taas_requested ), count( $taas_damaged ) ); ?>
+        <h2 id="taas-checked-out"><?php esc_html_e( 'Checked Out', 'sharing-club' ); ?></h2>
         <!-- Forms are NOT created automatically, so you need to wrap the table in one to use features like bulk actions -->
         <form id="products-filter" method="get">
             <!-- For plugins, we also need to ensure that the form posts back to our current page -->
@@ -49,7 +55,9 @@ if(!class_exists('Lending_Table')){
             <?php $testListTable->display() ?>
         </form>
 
-        <?php TAAS_Loan_Membership::render_contacts( $testListTable->items ); ?>
+        <?php TAAS_Loan_Status::render_requested( $taas_requested ); ?>
         <?php TAAS_Loan_Waitlist::render_admin(); ?>
+        <?php TAAS_Loan_Status::render_damaged( $taas_damaged ); ?>
+        <?php TAAS_Loan_Membership::render_contacts( array_merge( $testListTable->items, $taas_requested, $taas_damaged ) ); ?>
         
     </div>

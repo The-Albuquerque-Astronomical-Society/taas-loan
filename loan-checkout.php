@@ -450,7 +450,7 @@ class TAAS_Loan_Checkout {
 									<option value="<?php echo esc_attr( $key ); ?>" <?php selected( 'out', $key ); ?>><?php echo esc_html( $label ); ?></option>
 								<?php endforeach; ?>
 							</select>
-							<p class="description"><?php esc_html_e( 'Only packages that are checked out are on the Lendings page. Emails are only sent for "Checked Out".', 'sharing-club' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Emails are only sent for "Checked Out".', 'sharing-club' ); ?></p>
 						</td>
 					</tr>
 					<tr>

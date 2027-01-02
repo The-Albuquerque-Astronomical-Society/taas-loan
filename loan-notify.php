@@ -88,7 +88,7 @@ class TAAS_Loan_Notify {
 	}
 
 	/**
-	 * The Lendings page: what's checked out, and the wait lists.
+	 * The Package Status page.
 	 *
 	 * @return string
 	 */
@@ -97,12 +97,12 @@ class TAAS_Loan_Notify {
 	}
 
 	/**
-	 * Where the Telescope Loan Program Manager handles requests: All packages.
+	 * Where the Telescope Loan Program Manager handles requests: a section of the Package Status page.
 	 *
 	 * @return string
 	 */
 	public static function requests_url() {
-		return admin_url( 'edit.php?post_type=shared_item' );
+		return self::portal_url() . '#taas-requested';
 	}
 
 	/**
@@ -451,9 +451,9 @@ class TAAS_Loan_Notify {
 			$text .= "\n" . $note . "\n";
 			$html .= '<tr><td style="padding:16px 28px 0;color:#374151;font-size:15px;line-height:1.5;">' . esc_html( $note ) . '</td></tr>';
 		}
-		$why   = __( 'Memberships are checked every morning. You get one email when a membership expires, and Lendings shows it in red until they renew.', 'sharing-club' );
-		$text .= "\n" . __( 'Open Lendings', 'sharing-club' ) . ': ' . self::portal_url() . "\n\n" . $why . "\n";
-		$html .= '<tr><td align="center" style="padding:24px 28px;">' . self::button_html( self::portal_url(), __( 'Open Lendings', 'sharing-club' ) ) . '</td></tr>';
+		$why   = __( 'Memberships are checked every morning. You get one email when a membership expires, and Package Status shows it in red until they renew.', 'sharing-club' );
+		$text .= "\n" . __( 'Open Package Status', 'sharing-club' ) . ': ' . self::portal_url() . "\n\n" . $why . "\n";
+		$html .= '<tr><td align="center" style="padding:24px 28px;">' . self::button_html( self::portal_url(), __( 'Open Package Status', 'sharing-club' ) ) . '</td></tr>';
 		$html .= '<tr><td style="padding:16px 28px 24px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:13px;line-height:1.5;">' . esc_html( $why ) . '</td></tr>';
 		return self::deliver( self::manager_emails(), $subject, self::email_shell( $html ), $text );
 	}

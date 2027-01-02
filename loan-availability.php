@@ -1,11 +1,11 @@
 <?php
 /**
  * "Availability" dropdown on TAAS Loan Program > All packages, with the same
- * choices as the Lendings page: Checked Out, Returned, Damaged needs repair.
+ * choices as the Package Status page: Checked Out, Returned, Damaged needs repair.
  *
  * Changing it updates the item's latest lending. "Checked Out" opens a small
  * box to pick the member and dates (with a calendar); saving it records the
- * loan on the Lendings page and sends the same emails as the Check out page.
+ * loan on the Package Status page and sends the same emails as the Check out page.
  *
  * @package TAAS_Loan_Program
  */
@@ -124,27 +124,7 @@ class TAAS_Loan_Availability {
 		}
 		echo '</select> <span class="taas-availability-msg" aria-live="polite"></span>';
 		echo '<div class="taas-availability-box"></div>';
-		self::render_links( $loan );
-	}
-
-	/**
-	 * Links to change a request or a repair, which aren't on the Lendings page.
-	 *
-	 * @param array $loan From loan().
-	 */
-	private static function render_links( array $loan ) {
-		if ( ! in_array( $loan['status'], array( 'requested', 'repair' ), true ) ) {
-			return;
-		}
-		$page = 'edit.php?post_type=shared_item&page=';
-		$edit = admin_url( $page . 'display_lending_form&action=edit&ID=' . $loan['id'] );
-		if ( 'repair' === $loan['status'] ) {
-			echo '<a href="' . esc_url( $edit ) . '">' . esc_html__( 'Edit repair notes', 'sharing-club' ) . '</a>';
-			return;
-		}
-		$cancel = admin_url( $page . 'display_lending_table&action=delete&lending[0]=' . $loan['id'] );
-		echo '<a href="' . esc_url( $edit ) . '">' . esc_html__( 'Edit request', 'sharing-club' ) . '</a> | ';
-		echo '<a href="' . esc_url( $cancel ) . '" onclick="return confirm( this.dataset.ask );" data-ask="' . esc_attr__( 'Delete this request, so the package is available again? No email is sent to the member who requested it.', 'sharing-club' ) . '">' . esc_html__( 'Cancel request', 'sharing-club' ) . '</a>';
+		echo implode( ' | ', TAAS_Loan_Status::links( $loan['status'], $loan['id'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside.
 	}
 
 	/**

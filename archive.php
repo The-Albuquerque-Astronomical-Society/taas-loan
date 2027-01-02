@@ -743,7 +743,7 @@ class TAAS_Loan_Archive {
 			$row['comment_post_ID']  = $packages[ (int) $loan['package'] ];
 			$row['user_id']          = $user_id;
 			if ( ! $user_id && $member ) {
-				// Shown on Lendings instead of the account.
+				// Shown on Package Status instead of the account.
 				$row['comment_author'] = sanitize_text_field( $name );
 				$unlinked[]            = $name;
 			}

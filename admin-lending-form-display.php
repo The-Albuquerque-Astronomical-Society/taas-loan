@@ -1,6 +1,6 @@
 <?php
 /**
- * Lendings > Edit: the Telescope Loan Program Manager sets the pickup date, the return date
+ * Package Status > Edit: the Telescope Loan Program Manager sets the pickup date, the return date
  * and the status (Checked Out, Returned, Damaged needs repair).
  *
  * @package TAAS_Loan_Program
@@ -117,7 +117,7 @@ add_meta_box( 'form_meta_box', __( 'Lending data', 'sharing-club' ), 'scwp_meta_
 
 ?>
 <div class="wrap">
-    <h2><?php esc_html_e( 'Lendings', 'sharing-club' ); ?> <a class="add-new-h2" href="<?php echo esc_url( get_admin_url( get_current_blog_id(), 'edit.php?post_type=shared_item&page=display_lending_table' ) ); ?>"><?php esc_html_e( 'Back to list', 'sharing-club' ); ?></a></h2>
+    <h2><?php esc_html_e( 'Package Status', 'sharing-club' ); ?> <a class="add-new-h2" href="<?php echo esc_url( get_admin_url( get_current_blog_id(), 'edit.php?post_type=shared_item&page=display_lending_table' ) ); ?>"><?php esc_html_e( 'Back to list', 'sharing-club' ); ?></a></h2>
 
     <?php if ( ! empty( $notice ) ) : ?>
     <div id="notice" class="error"><p><?php echo esc_html( $notice ); ?></p></div>
@@ -195,7 +195,7 @@ function scwp_meta_box_handler( $item ) {
                     <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $item['state'], $key ); ?>><?php echo esc_html( $label ); ?></option>
                 <?php endforeach; ?>
             </select>
-            <p class="description"><?php esc_html_e( 'Only packages that are checked out are on the Lendings page. "Damaged needs repair" shows the item as being repaired on the website.', 'sharing-club' ); ?></p>
+            <p class="description"><?php esc_html_e( '"Damaged needs repair" shows the item as being repaired on the website.', 'sharing-club' ); ?></p>
         </td>
     </tr>
     <tr class="form-field">

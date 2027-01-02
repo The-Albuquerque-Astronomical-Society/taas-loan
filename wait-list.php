@@ -417,7 +417,7 @@ class TAAS_Loan_Waitlist {
 	}
 
 	/**
-	 * Wait Lists section of the Lendings page.
+	 * Wait Lists section of the Package Status page.
 	 */
 	public static function render_admin() {
 		$packages = array_filter(
@@ -500,7 +500,7 @@ class TAAS_Loan_Waitlist {
 	}
 
 	/**
-	 * Remove link on the Lendings page.
+	 * Remove link on the Package Status page.
 	 */
 	public static function handle_remove() {
 		if ( ! current_user_can( TAAS_Loan_Access::CAP ) ) {

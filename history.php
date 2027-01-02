@@ -5,7 +5,7 @@
  * Every checkout and return on the website is added as it happens. Lines can be
  * edited and deleted, which doesn't change the loan itself.
  *
- * Rows with a lending_id follow that loan on the Lendings page. Rows without one are
+ * Rows with a lending_id follow that loan on the Package Status page. Rows without one are
  * older loans, from before the website kept track.
  *
  * Admin page: TAAS Loan Program > Package History
@@ -499,7 +499,7 @@ class TAAS_Loan_History {
 		/* translators: 1: borrower, 2: package name. */
 		$confirm = sprintf( __( 'Delete this line (%1$s, %2$s) from the history? This can\'t be undone.', 'sharing-club' ), $name, $row['title'] );
 		if ( $row['lending_id'] ) {
-			$confirm .= ' ' . __( 'The loan on the Lendings page is not changed.', 'sharing-club' );
+			$confirm .= ' ' . __( 'The loan on the Package Status page is not changed.', 'sharing-club' );
 		}
 		echo '<button type="submit" form="taas-history-delete" name="entry" value="' . (int) $row['id'] . '" class="' . esc_attr( $css ) . '" onclick="return confirm(' . esc_attr( wp_json_encode( $confirm ) ) . ')">' . esc_html__( 'Delete', 'sharing-club' );
 		/* translators: %s: borrower. Read out by screen readers after "Delete" or "Edit". */
@@ -546,7 +546,7 @@ class TAAS_Loan_History {
 		}
 		echo $back; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
 		if ( $row['lending_id'] ) {
-			echo '<p>' . esc_html__( 'This only changes the history. The loan on the Lendings page stays as it is, and later changes to it no longer change this line, except for its return.', 'sharing-club' ) . '</p>';
+			echo '<p>' . esc_html__( 'This only changes the history. The loan on the Package Status page stays as it is, and later changes to it no longer change this line, except for its return.', 'sharing-club' ) . '</p>';
 		}
 
 		$titles = self::package_titles();
@@ -566,7 +566,7 @@ class TAAS_Loan_History {
 		echo '<tr><th scope="row"><label for="taas-history-from">' . esc_html__( 'From', 'sharing-club' ) . '</label></th><td><input type="date" id="taas-history-from" name="history[from]" value="' . esc_attr( $values['from'] ) . '"' . ( $row['lending_id'] ? ' required' : '' ) . '></td></tr>';
 		echo '<tr><th scope="row"><label for="taas-history-to">' . esc_html__( 'To', 'sharing-club' ) . '</label></th><td>';
 		if ( $row['lending_id'] && ! $row['to_date'] ) {
-			echo '<strong>' . esc_html__( 'Checked Out', 'sharing-club' ) . '</strong><p class="description">' . esc_html__( 'Filled in when the loan is marked returned on the Lendings page.', 'sharing-club' ) . '</p>';
+			echo '<strong>' . esc_html__( 'Checked Out', 'sharing-club' ) . '</strong><p class="description">' . esc_html__( 'Filled in when the loan is marked returned on the Package Status page.', 'sharing-club' ) . '</p>';
 		} else {
 			echo '<input type="date" id="taas-history-to" name="history[to]" value="' . esc_attr( $values['to'] ) . '"' . ( $row['lending_id'] ? ' required' : ' aria-describedby="taas-history-to-note"' ) . '>';
 			if ( ! $row['lending_id'] ) {
