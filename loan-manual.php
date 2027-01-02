@@ -63,6 +63,7 @@ class TAAS_Loan_Manual {
 		$checkout  = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Checkout::PAGE, 'Check out' );
 		$equipment = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Equipment::PAGE, 'Equipment' );
 		$inventory = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Inventory::PAGE, 'Inventory Sheets' );
+		$assets    = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Assets::PAGE, 'Asset Inventory' );
 		$numbers   = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Telescopes::PAGE, 'Telescope Numbers' );
 		$history   = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_History::PAGE, 'Package History' );
 		$archive   = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Archive::PAGE, 'Archive' );
@@ -220,6 +221,7 @@ class TAAS_Loan_Manual {
 					<tr><th scope="row">Restrict Access</th><td>From the Restrict Content Pro plugin, not the TAAS Loan Program. Sets which membership levels and roles can see loan items. Ask the site admin before changing it.</td></tr>
 					<tr><th scope="row">Re-Order</th><td>From the Post Types Order plugin. Starts sorted by Package Number. Drag items up and down to set a custom order, then click <strong>Update</strong>.</td></tr>
 					<tr><th scope="row"><?php $a( $equipment ); ?></th><td>Every telescope, eyepiece and accessory TAAS owns. Click an ID to edit it (see <a href="#items">Adding and editing items</a>).</td></tr>
+					<tr><th scope="row"><?php $a( $assets ); ?></th><td>What the telescopes, eyepieces and accessories are worth, with a total for each. Click <strong>Download Excel file</strong> to save it. Items without a value aren't in the totals.</td></tr>
 					<tr><th scope="row"><?php $a( $inventory ); ?></th><td>A printable list of everything in each telescope package (see <a href="#items">Adding and editing items</a>).</td></tr>
 					<tr><th scope="row"><?php $a( $numbers ); ?></th><td>How many telescope packages there are by type, aperture and tracking (see <a href="#items">Adding and editing items</a>).</td></tr>
 					<tr><th scope="row"><?php $a( $archive ); ?></th><td>Save all the data to a file, or put it back (see <a href="#archive">Archive</a>).</td></tr>

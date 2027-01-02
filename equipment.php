@@ -284,7 +284,7 @@ class TAAS_Loan_Equipment {
 	 * @param string|null $value Value.
 	 * @return string
 	 */
-	private static function money( $value ) {
+	public static function money( $value ) {
 		if ( null === $value ) {
 			return '—';
 		}
@@ -368,7 +368,7 @@ class TAAS_Loan_Equipment {
 	 *
 	 * @return array<string,string>
 	 */
-	private static function type_names() {
+	public static function type_names() {
 		return array(
 			'telescope' => __( 'Telescopes', 'sharing-club' ),
 			'eyepiece'  => __( 'Eyepieces', 'sharing-club' ),

@@ -52,7 +52,7 @@ jobs:
       - name: PHPCS on rewritten files (must pass)
         run: >-
           vendor/bin/phpcs -q --report=checkstyle
-          access.php archive.php membership.php equipment.php history.php telescopes.php inventory.php package-number.php shortcodes.php reset-data.php loan-notify.php loan-checkout.php loan-availability.php object-sorting.php wait-list.php return-request.php member-question.php loan-manual.php templates/single-shared_item.php
+          access.php archive.php membership.php equipment.php asset-inventory.php history.php telescopes.php inventory.php package-number.php shortcodes.php reset-data.php loan-notify.php loan-checkout.php loan-availability.php object-sorting.php wait-list.php return-request.php member-question.php loan-manual.php templates/single-shared_item.php
           | cs2pr
       - name: Run PHPCS
         if: always()

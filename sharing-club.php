@@ -384,6 +384,9 @@ require_once plugin_dir_path( __FILE__ ) . 'admin-options.php';
 // EQUIPMENT DATABASE
 require_once plugin_dir_path( __FILE__ ) . 'equipment.php';
 
+// ASSET INVENTORY
+require_once plugin_dir_path( __FILE__ ) . 'asset-inventory.php';
+
 // PACKAGE HISTORY
 require_once plugin_dir_path( __FILE__ ) . 'history.php';
 

@@ -112,6 +112,10 @@ Site administrators can already use everything. For anyone else, an administrato
 
 Equipment is matched to packages by **Package Number**. A package's edit screen shows its equipment with IDs, values and comments. Its website page lists everything on its [inventory sheet](#inventory-sheets) under **In this package**, without IDs, or its equipment if it has no sheet. If your theme has its own `single-shared_item.php`, add `TAAS_Loan_Equipment::render_item( $taas_package );` to it.
 
+## Asset inventory
+
+**TAAS Loan Program > Asset Inventory**, also linked from the `[taas_loan_manager]` page, adds up the values on the Equipment page: a total each for telescopes, eyepieces and accessories, and one for everything. **Download Excel file** saves it as an `.xlsx` file, with a sheet of totals and a sheet listing the items in each category. Items without a value aren't in the totals; the page shows how many there are.
+
 ## Telescope numbers
 
 **TAAS Loan Program > Telescope Numbers** counts the telescope packages by type and aperture and by tracking. Units that share a Package Number count as one package. Drafts aren't counted.
