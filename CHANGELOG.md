@@ -4,6 +4,8 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [2.15.1] - 2027-01-02
+
 - **Lendings** is now called **Package Status**, and has four sections: **Checked Out**, **Requested**, **Wait Lists** and **Damaged**. Its address is the same.
 - Requested packages can be checked out, edited or cancelled there, and damaged ones can be edited or marked as returned. The links on **All packages** are still there too.
 - The **Open the Loan Portal** button in request emails opens the **Requested** section.
