@@ -59,7 +59,7 @@ class TAAS_Loan_Manual {
 		$objects   = self::link( 'edit.php?post_type=shared_item', 'All packages' );
 		$add       = self::link( 'post-new.php?post_type=shared_item', 'Add package' );
 		$cats      = self::link( 'edit-tags.php?taxonomy=shared_item_category&post_type=shared_item', 'Categories' );
-		$lendings  = self::link( 'edit.php?post_type=shared_item&page=display_lending_table', 'Lendings' );
+		$lendings  = self::link( 'edit.php?post_type=shared_item&page=display_lending_table', 'Package Status' );
 		$checkout  = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Checkout::PAGE, 'Check out' );
 		$equipment = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Equipment::PAGE, 'Equipment' );
 		$inventory = self::link( 'edit.php?post_type=shared_item&page=' . TAAS_Loan_Inventory::PAGE, 'Inventory Sheets' );
@@ -135,16 +135,16 @@ class TAAS_Loan_Manual {
 					<tr><td><strong>Damaged needs repair</strong></td><td>Being repaired</td><td>No</td><td>Broken or missing parts. It can't be requested or checked out until you mark it Returned.</td></tr>
 				</tbody>
 			</table>
-			<p>The status you pick is what the <strong>Availability</strong> column shows on <?php $a( $objects ); ?>, and what members see on the website. <?php $a( $lendings ); ?> only lists packages that are <em>Checked Out</em>.</p>
+			<p>The status you pick is what the <strong>Availability</strong> column shows on <?php $a( $objects ); ?>, and what members see on the website. <?php $a( $lendings ); ?> has a section each for packages that are checked out, requested and damaged, and for the wait lists.</p>
 
 			<h2 id="request">When a request comes in</h2>
 			<ol>
 				<li>Open the request email. It has the member's contact details and a <em>Check it out to them</em> button.</li>
 				<li>Contact the member to arrange pickup. Replying to the email goes straight to them.</li>
-				<li>The item shows <em>Requested</em> on <?php $a( $objects ); ?>. Click the <strong>Availability</strong> heading to group the requested ones together. Requests aren't on <?php $a( $lendings ); ?> until they're checked out.</li>
+				<li>It's listed under <strong>Requested</strong> on <?php $a( $lendings ); ?>, and the item shows <em>Requested</em> on <?php $a( $objects ); ?>.</li>
 				<li>When they pick it up, check it out (next section). Their request becomes the loan, so it isn't listed twice.</li>
 			</ol>
-			<p class="taas-tip">If a request isn't going ahead, click <strong>Cancel request</strong> under its Availability on <?php $a( $objects ); ?>, so the item is available again. The member isn't emailed.</p>
+			<p class="taas-tip">If a request isn't going ahead, click <strong>Cancel request</strong> next to it on <?php $a( $lendings ); ?>, or under its Availability on <?php $a( $objects ); ?>, so the item is available again. The member isn't emailed.</p>
 
 			<h2 id="checkout">Checking an item out</h2>
 			<p>There are two ways. Both record the loan on <?php $a( $lendings ); ?> and can email the member and the loan team.</p>
@@ -172,7 +172,7 @@ class TAAS_Loan_Manual {
 			<h2 id="waitlist">Wait lists</h2>
 			<ul>
 				<li>When a package is on loan or requested, its page offers members <strong>Join the wait list</strong>. They can see their place in line and leave at any time. If another unit with the same Package Number is available, the page points them to it instead.</li>
-				<li>Everyone waiting for each package is listed in order under <strong>Wait Lists</strong>, at the bottom of <?php $a( $lendings ); ?>, with their email and phone numbers. The <strong>Wait List</strong> column shows how many are waiting.</li>
+				<li>Everyone waiting for each package is listed in order under <strong>Wait Lists</strong> on <?php $a( $lendings ); ?>, with their email and phone numbers. The <strong>Wait List</strong> column shows how many are waiting.</li>
 				<li>When you mark the package <em>Returned</em>, it's held for the first member in line and they get an email. The website shows <em>On hold</em>, and only they can request it. Requesting it, or having it checked out, takes them off the list.</li>
 				<li>If they don't answer or no longer want it, click <strong>Remove</strong> next to their name. The next member in line then gets the email. There is no time limit on a hold.</li>
 			</ul>
@@ -190,7 +190,7 @@ class TAAS_Loan_Manual {
 			<ol>
 				<li>Set the item to <em>Damaged needs repair</em>, on <?php $a( $objects ); ?> or with the <strong>Bulk actions</strong> on <?php $a( $lendings ); ?>.</li>
 				<li>The website shows <em>Being repaired</em>, and nobody can request or check it out.</li>
-				<li>It's no longer on <?php $a( $lendings ); ?>. To record what's wrong, click <strong>Edit repair notes</strong> under its Availability on <?php $a( $objects ); ?> and fill in <strong>Admin notes</strong>.</li>
+				<li>It's listed under <strong>Damaged</strong> on <?php $a( $lendings ); ?>. To record what's wrong, click <strong>Edit repair notes</strong> there and fill in <strong>Admin notes</strong>.</li>
 				<li>Once it's fixed, set it to <em>Returned</em> and it's available again.</li>
 			</ol>
 
@@ -213,7 +213,7 @@ class TAAS_Loan_Manual {
 			<table class="widefat striped">
 				<tbody>
 					<tr><th scope="row"><?php $a( $objects ); ?></th><td>Every item in the program, with its <strong>Package Number</strong> and <strong>Availability</strong> dropdown. Hover over an item to edit it.</td></tr>
-					<tr><th scope="row"><?php $a( $lendings ); ?></th><td>Every package that's checked out, by Package Number: who has it, when their membership expires, lending and return dates, wait list and admin notes. Click a heading to sort by it. Hover over an item name to <em>Edit</em> or <em>Delete</em> a loan. <strong>Bulk actions:</strong> Delete, Mark as returned, Mark as damaged needs repair.</td></tr>
+					<tr><th scope="row"><?php $a( $lendings ); ?></th><td>Four sections, by Package Number: packages <strong>Checked Out</strong>, packages <strong>Requested</strong>, <strong>Wait Lists</strong>, and <strong>Damaged</strong> packages. In Checked Out, click a heading to sort by it, or hover over an item name to <em>Edit</em> or <em>Delete</em> a loan. <strong>Bulk actions:</strong> Delete, Mark as returned, Mark as damaged needs repair.</td></tr>
 					<tr><th scope="row"><?php $a( $checkout ); ?></th><td>Check an item out to a member and send the emails.</td></tr>
 					<tr><th scope="row"><?php $a( $history ); ?></th><td>Who had each package and when (see <a href="#history">Package history</a>).</td></tr>
 					<tr><th scope="row"><?php $a( $add ); ?></th><td>Add a new item to the program.</td></tr>
@@ -266,12 +266,12 @@ class TAAS_Loan_Manual {
 					<tr><td>An item is checked out (with the email box ticked)</td><td>The member and the loan team</td><td>The item, the pickup date and the return date.</td></tr>
 					<tr><td>A member joins a wait list</td><td>The member and the Telescope Loan Program Manager email(s)</td><td>The package and the member's place in line. The manager's email also has the member's email and phone numbers.</td></tr>
 					<tr><td>A member sends a question from the member page</td><td>The Telescope Loan Program Manager email(s)</td><td>The question, and the member's email and phone numbers. Replying goes to the member.</td></tr>
-					<tr><td>You click Return Request on Lendings</td><td>The borrower</td><td>Please return the package when convenient, and contact the Telescope Loan Program Manager to arrange a date, time and location. Replying reaches the loan team.</td></tr>
+					<tr><td>You click Return Request on Package Status</td><td>The borrower</td><td>Please return the package when convenient, and contact the Telescope Loan Program Manager to arrange a date, time and location. Replying reaches the loan team.</td></tr>
 					<tr><td>A package with a wait list becomes available</td><td>The first member in line</td><td>It's their turn, the package is held for them, and how to request it or leave the list. Replying reaches the loan team.</td></tr>
 					<tr><td>The first morning after the membership of someone who has a package expires</td><td>The Telescope Loan Program Manager email(s)</td><td>Who, when their membership expired, what they have, and their email and phone numbers.</td></tr>
 				</tbody>
 			</table>
-			<p>No other emails are sent for returns, damage, or edits on the Lendings page.</p>
+			<p>No other emails are sent for returns, damage, or edits on the Package Status page.</p>
 
 			<h2 id="settings">Settings</h2>
 			<p>Found at <?php $a( $settings ); ?>.</p>

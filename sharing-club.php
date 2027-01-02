@@ -5,7 +5,7 @@ Plugin URI: https://github.com/The-Albuquerque-Astronomical-Society/taas-loan
 Update URI: false
 Description: Share books, dvd, tools, toys or any object with your community. Your users can easily lend, borrow and rate items and you know who borrowed what. Based on the Sharing Club plugin (https://wordpress.org/plugins/sharing-club/) by Manu Z. (netdelight).
 Author: Jim Fordice
-Version: 2.15.0
+Version: 2.15.1
 Requires at least: 7.1
 Requires PHP: 7.4
 Text Domain: sharing-club
@@ -265,8 +265,8 @@ function scwp_add_menu_item(){
     if ( current_user_can( TAAS_Loan_Access::CAP ) ) {
         add_submenu_page(
             'edit.php?post_type=shared_item', 
-            __('Lendings', 'sharing-club'), 
-            __('Lendings', 'sharing-club'), 
+            __('Package Status', 'sharing-club'), 
+            __('Package Status', 'sharing-club'), 
             TAAS_Loan_Access::CAP, 
             'display_lending_table', 
             'scwp_display_lending_table'
@@ -383,6 +383,9 @@ require_once plugin_dir_path( __FILE__ ) . 'admin-options.php';
 
 // EQUIPMENT DATABASE
 require_once plugin_dir_path( __FILE__ ) . 'equipment.php';
+
+// PACKAGE STATUS PAGE
+require_once plugin_dir_path( __FILE__ ) . 'package-status.php';
 
 // ASSET INVENTORY
 require_once plugin_dir_path( __FILE__ ) . 'asset-inventory.php';

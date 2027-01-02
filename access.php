@@ -215,7 +215,7 @@ class TAAS_Loan_Access {
 		$page = $menu . '&page=';
 		return array(
 			__( 'Loans', 'sharing-club' )     => array(
-				array( $page . 'display_lending_table', __( 'Lendings', 'sharing-club' ), __( 'Packages that are checked out, and wait lists', 'sharing-club' ) ),
+				array( $page . 'display_lending_table', __( 'Package Status', 'sharing-club' ), __( 'Packages checked out, requested or damaged, and wait lists', 'sharing-club' ) ),
 				array( $page . TAAS_Loan_Checkout::PAGE, __( 'Check out', 'sharing-club' ), __( 'Check a package out to a member', 'sharing-club' ) ),
 				array( $page . TAAS_Loan_History::PAGE, __( 'Package History', 'sharing-club' ), __( 'Who had each package and when', 'sharing-club' ) ),
 			),

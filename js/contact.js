@@ -1,5 +1,5 @@
 /**
- * Lendings page: open, print and close a borrower's contact information, and
+ * Package Status page: open, print and close a borrower's contact information, and
  * check before sending a return request.
  */
 ( function () {

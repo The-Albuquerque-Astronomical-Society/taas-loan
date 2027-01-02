@@ -6,9 +6,6 @@ if(!class_exists('WP_List_Table')){
 }
 
 class Lending_Table extends WP_List_Table {
-    /** Post ID => members waiting for its package. */
-    private $waiting = array();
-
     function __construct(){
         global $status, $page;
                 
@@ -52,12 +49,7 @@ class Lending_Table extends WP_List_Table {
     }
 
     function column_waitlist($item){
-        $id = (int) $item->item_id;
-        if (empty($this->waiting[$id])) {
-            return '—';
-        }
-        /* translators: %d: number of members waiting. */
-        return '<a href="#taas-wait-lists">' . esc_html(sprintf(__('%d waiting', 'sharing-club'), $this->waiting[$id])) . '</a>';
+        return TAAS_Loan_Status::waiting($item->item_id);
     }
 
     function get_columns(){
@@ -175,35 +167,7 @@ class Lending_Table extends WP_List_Table {
         $sort    = isset($sorts[$orderby]) ? $sorts[$orderby] : 'number';
         $desc    = isset($sorts[$orderby]) && !empty($_REQUEST['order']) && 'desc' === strtolower($_REQUEST['order']);
 
-        // Only packages that are checked out now, going by each one's latest loan like the website does.
-        $out = wp_list_pluck(wp_list_filter(TAAS_Loan_Shortcodes::loans(), array('status' => 'out')), 'id');
-        $ids = implode(',', array_map('intval', $out));
-        $data = !$ids ? array() : $wpdb->get_results("SELECT lending.comment_ID AS ID, lending.comment_post_ID AS item_id, objects.post_title AS name, lending.comment_agent AS note, lending.comment_author, lending.comment_author_email, lending.user_id, lending.comment_date, lending.comment_date_gmt
-        FROM ".$wpdb->comments." AS lending
-        INNER JOIN ".$wpdb->posts." AS objects ON (objects.ID = lending.comment_post_ID)
-        WHERE objects.post_type = 'shared_item' AND lending.comment_ID IN ($ids)");
-        foreach ($data as $row) {
-            $row->availability = 'out';
-            $row->fr_date_start = mysql2date(TAAS_Loan_Shortcodes::DATE_FORMAT, $row->comment_date);
-            // Older loans can have no return date.
-            $row->fr_date_end = 0 === strpos($row->comment_date_gmt, '0000') ? '' : mysql2date(TAAS_Loan_Shortcodes::DATE_FORMAT, $row->comment_date_gmt);
-            $row->number = TAAS_Loan_Package::get($row->item_id);
-            $row->user = TAAS_Loan_Notify::last_first(get_userdata((int) $row->user_id), (string) $row->comment_author);
-            $row->expires = TAAS_Loan_Membership::expires($row->user_id);
-        }
-
-        usort($data, function ($a, $b) use ($sort, $desc) {
-            $x = (string) $a->$sort;
-            $y = (string) $b->$sort;
-            // Empty ones go last in both directions.
-            if (('' === $x) !== ('' === $y)) {
-                return '' === $x ? 1 : -1;
-            }
-            // Natural order, so 9 comes before 10.
-            $cmp = strnatcasecmp($x, $y);
-            $cmp = $desc ? -$cmp : $cmp;
-            return $cmp ?: (strnatcasecmp($a->name, $b->name) ?: $a->ID - $b->ID);
-        });
+        $data = TAAS_Loan_Status::sort(TAAS_Loan_Status::rows('out'), $sort, $desc);
 
         $current_page = $this->get_pagenum();
         $total_items = count($data);
@@ -212,7 +176,6 @@ class Lending_Table extends WP_List_Table {
         $data = array_slice($data,(($current_page-1)*$per_page),$per_page);
 
         $this->items = $data;
-        $this->waiting = TAAS_Loan_Waitlist::counts();
         
         $this->set_pagination_args( array(
             'total_items' => $total_items,                  //WE have to calculate the total number of items

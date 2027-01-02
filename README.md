@@ -140,7 +140,7 @@ If your theme has its own `single-shared_item.php`, add `TAAS_Loan_Telescopes::r
 
 **TAAS Loan Program > Package History** shows who had each package and when. Checkouts and returns on the website are added as they happen, including loans that were already on the website when this was installed (for those that had been returned, the due date is used, because the real day wasn't recorded).
 
-**Edit** changes a line's package, borrower or dates, and **Delete** removes it. Neither changes the loan on the Lendings page. Later changes to that loan don't undo it: an edited line only still gets its return date from the loan, and a deleted line doesn't come back.
+**Edit** changes a line's package, borrower or dates, and **Delete** removes it. Neither changes the loan on the Package Status page. Later changes to that loan don't undo it: an edited line only still gets its return date from the loan, and a deleted line doesn't come back.
 
 ## Archive
 
@@ -193,11 +193,11 @@ On the command line: `wp taas-loan reset` (add `--keep-pictures` to keep the pic
 
 1. A logged-in member clicks the request button on an item. The Telescope Loan Program Manager gets an email with the item, the member's name, email, mobile and home phone, and an **Open the Loan Portal** button, and the item shows as **requested**. Phone numbers come from the member's Participants Database record with the same email as their WordPress account. Replying to the email goes straight to the member. The member also gets a confirmation email saying the Telescope Loan Program Manager will be in touch.
 2. When the member picks it up, set the item's **Availability** to **Checked Out** on **All packages** and fill in the small box, or use **TAAS Loan Program > Check out** (or the **Check it out to them** button in the request email). The return date is set 30 days after pickup. The loan team (the Telescope Loan Program Manager email) and the member each get an email with the return date. Members who didn't request online can be checked out the same way.
-3. When it comes back, set it to **Returned** (on All packages, or **Mark as returned** on Lendings). If something's wrong, use **Damaged needs repair** instead: the website shows **Being repaired** and nobody can borrow it until it's marked Returned. Add a note (e.g. "missing lens cap") with **Edit repair notes** under its Availability on All packages.
+3. When it comes back, set it to **Returned** (on All packages, or **Mark as returned** on Package Status). If something's wrong, use **Damaged needs repair** instead: the website shows **Being repaired** and nobody can borrow it until it's marked Returned. Add a note (e.g. "missing lens cap") with **Edit repair notes** in the Damaged section of Package Status.
 
-**Lendings** lists only the packages that are checked out, sorted by Package Number. Requests and packages being repaired are on **All packages**, with **Edit request**, **Cancel request** or **Edit repair notes** under their Availability.
+**Package Status** has four sections: the packages that are **Checked Out**, those **Requested**, the **Wait Lists**, and those that are **Damaged**. Packages are sorted by Package Number. **Edit request**, **Cancel request** and **Edit repair notes** are also on **All packages**, under Availability.
 
-**Wait lists:** if every unit of a package is on loan or requested, its item page offers members a place on the wait list. When someone joins, they and the Telescope Loan Program Manager each get an email with their place in line. Units with the same Package Number share one list. The bottom of the Lendings page shows each package's list in order, with contact details, and a **Check out** link when a unit is free. When a unit comes back, it's held for the first member in line, who gets an email. The website shows **On hold**, and only they can request it. If they leave the list or you **Remove** them, the next member gets the email. Requesting it or having it checked out takes a member off the list.
+**Wait lists:** if every unit of a package is on loan or requested, its item page offers members a place on the wait list. When someone joins, they and the Telescope Loan Program Manager each get an email with their place in line. Units with the same Package Number share one list. The **Wait Lists** section of the Package Status page shows each package's list in order, with contact details, and a **Check out** link when a unit is free. When a unit comes back, it's held for the first member in line, who gets an email. The website shows **On hold**, and only they can request it. If they leave the list or you **Remove** them, the next member gets the email. Requesting it or having it checked out takes a member off the list.
 
 The full step-by-step guide is in the admin at **TAAS Loan Program > Manual**.
 
@@ -205,8 +205,8 @@ The full step-by-step guide is in the admin at **TAAS Loan Program > Manual**.
 
 Borrowers have to stay TAAS members while they have equipment.
 
-- **Lendings** shows each borrower's **Membership expires** date. An expired one is red. The date is looked up each time the page opens, so a renewal shows as soon as it's recorded.
-- Every morning around 6, the memberships of everyone who has a package are checked. If any has expired, the Telescope Loan Program Manager email gets one message listing them. Each expiration is emailed once; the date stays red on Lendings until they renew. A membership is good through its expiration date.
+- **Package Status** shows each borrower's **Membership expires** date. An expired one is red. The date is looked up each time the page opens, so a renewal shows as soon as it's recorded.
+- Every morning around 6, the memberships of everyone who has a package are checked. If any has expired, the Telescope Loan Program Manager email gets one message listing them. Each expiration is emailed once; the date stays red on Package Status until they renew. A membership is good through its expiration date.
 - **Not on file** means no date was found. Members are matched by their WordPress account, or its email address in Participants Database.
 - WordPress runs daily jobs when someone visits the site, so on a quiet day the check can be late.
 

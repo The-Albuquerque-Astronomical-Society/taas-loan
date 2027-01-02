@@ -1,6 +1,6 @@
 <?php
 /**
- * Return Request button on the Lendings page: emails a borrower, asking them to
+ * Return Request button on the Package Status page: emails a borrower, asking them to
  * bring the package back when it's convenient.
  *
  * @package TAAS_Loan_Program
@@ -64,7 +64,7 @@ class TAAS_Loan_Return_Request {
 	/**
 	 * The button of a loan, and when it was last used.
 	 *
-	 * @param object $loan Row of the Lendings list.
+	 * @param object $loan Row of the Package Status list.
 	 * @return string HTML.
 	 */
 	public static function button( $loan ) {
@@ -123,7 +123,7 @@ class TAAS_Loan_Return_Request {
 	}
 
 	/**
-	 * Say how it went, on the Lendings page.
+	 * Say how it went, on the Package Status page.
 	 */
 	public static function render_result() {
 		$messages = array(
