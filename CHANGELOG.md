@@ -4,6 +4,8 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [2.13.1] - 2027-01-01
+
 - The explanation on the member and non-member equipment pages is larger and centered over the category pictures.
 - The category pictures are all the same size, three across when there's room. Small photos used to be shown smaller than the others.
 
