@@ -263,7 +263,41 @@ class TAAS_Loan_Notify {
 	}
 
 	/**
-	 * The body of the wait list and return request emails.
+	 * Send a member's question to the loan team. Replying reaches the member.
+	 *
+	 * @param WP_User $user     Member.
+	 * @param string  $question What they typed (plain text, not escaped).
+	 * @return bool Whether the email was handed off.
+	 */
+	public static function send_question( $user, $question ) {
+		$member = self::member_contact( $user );
+		$none   = __( 'Not on file', 'sharing-club' );
+		/* translators: %s: member name. */
+		$news = __( '%s sent a question from the member page.', 'sharing-club' );
+		/* translators: %s: member's first name. */
+		$help = sprintf( __( 'Reply to this email to contact %s directly.', 'sharing-club' ), strtok( $member['name'], ' ' ) );
+
+		$cards = '<div style="border:1px solid #e5e7eb;border-radius:6px;padding:16px 20px;color:#111827;font-size:15px;line-height:1.5;">' . nl2br( esc_html( $question ) ) . '</div><div style="height:16px;"></div>' . self::member_card_html( $member );
+		$html  = self::message_html( __( 'Question from a member', 'sharing-club' ), array( sprintf( esc_html( $news ), '<strong>' . esc_html( $member['name'] ) . '</strong>' ) ), $cards, self::portal_url(), __( 'Open the Loan Portal', 'sharing-club' ), $help );
+		$text  = implode(
+			"\n\n",
+			array(
+				sprintf( $news, $member['name'] ),
+				$question,
+				__( 'Email', 'sharing-club' ) . ': ' . $member['email'] . "\n"
+					. __( 'Mobile', 'sharing-club' ) . ': ' . ( $member['mobile'] ? $member['mobile'] : $none ) . "\n"
+					. __( 'Home', 'sharing-club' ) . ': ' . ( $member['home'] ? $member['home'] : $none ),
+				$help,
+			)
+		) . "\n";
+		$reply = is_email( $member['email'] ) ? self::header_safe( $member['name'] ) . ' <' . $member['email'] . '>' : '';
+
+		/* translators: %s: member name. */
+		return self::deliver( self::manager_emails(), sprintf( __( 'Loan program question from %s', 'sharing-club' ), $member['name'] ), $html, $text, $reply );
+	}
+
+	/**
+	 * The body of the wait list, question and return request emails.
 	 *
 	 * @param string   $title  Heading.
 	 * @param string[] $lines  Paragraphs (HTML).

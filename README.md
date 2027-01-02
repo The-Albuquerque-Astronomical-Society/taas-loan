@@ -96,7 +96,7 @@ In the block editor, add a **Shortcode** block and paste it in.
 
 | Shortcode | For | What it shows |
 | --- | --- | --- |
-| `[taas_loan_members]` | Members | Their own loans, requests and wait list places, then the equipment to request. Visitors are asked to log in or join |
+| `[taas_loan_members]` | Members | Their own loans, requests and wait list places, then the equipment to request and, at the bottom, a **Have a question?** form that emails the Telescope Loan Program Manager. Visitors are asked to log in or join |
 | `[taas_loan_non_members]` | Visitors | The equipment, for anyone to browse without logging in. Doesn't show what's in or out. Someone who tries to borrow an item is asked to log in or join TAAS |
 | `[taas_loan_manager]` | Telescope Loan Program Manager | **Program Statistics**: how many packages are in each category, how many are available, requested, on loan and being repaired, and the percentage on loan (not counting those being repaired); then links to every Loan Program menu item and the settings |
 
