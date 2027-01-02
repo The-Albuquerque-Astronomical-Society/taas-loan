@@ -4,6 +4,8 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+## [2.15.0] - 2027-01-02
+
 - **Lendings** only lists packages that are checked out. Requests and packages being repaired are on **All packages**, which has new **Edit request**, **Cancel request** and **Edit repair notes** links. The **Open the Loan Portal** button in request emails goes there too.
 - **Lendings** has a **Package Number** column and starts sorted by it. Users are shown as "Lastname, Firstname". The id after each package's name and the **Availability** column are gone, and the columns are in a new order.
 
