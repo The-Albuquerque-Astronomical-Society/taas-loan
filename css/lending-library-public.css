@@ -530,6 +530,25 @@ article .entry-header.entry-header{
     margin-bottom: 2em;
 }
 
+/* Member page: question form */
+.taas-loan-question {
+    margin-top: 2.5em;
+}
+.taas-loan-question form p {
+    margin: 0 0 0.8em;
+}
+.taas-loan-question textarea {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 700px;
+    padding: 0.6em;
+    font: inherit;
+}
+.taas-loan-note-good {
+    border-left-color: var(--taas-loan-in);
+    background: #eef6ee;
+}
+
 /* Manager page: Program Statistics */
 .taas-loan-stats {
     margin: 0 0 2.5em;

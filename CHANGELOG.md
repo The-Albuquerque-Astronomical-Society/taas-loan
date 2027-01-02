@@ -4,6 +4,8 @@ All notable changes to this project are listed here.
 
 ## [Unreleased]
 
+- New **Have a question?** form at the bottom of the member equipment page. It emails the member's question to the Telescope Loan Program Manager, with the member's email and phone numbers. Replying goes to the member.
+
 ## [2.13.1] - 2027-01-01
 
 - The explanation on the member and non-member equipment pages is larger and centered over the category pictures.

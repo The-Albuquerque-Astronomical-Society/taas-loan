@@ -402,6 +402,9 @@ require_once plugin_dir_path( __FILE__ ) . 'shortcodes.php';
 // LOAN REQUEST EMAILS
 require_once plugin_dir_path( __FILE__ ) . 'loan-notify.php';
 
+// QUESTION FORM ON THE MEMBER PAGE
+require_once plugin_dir_path( __FILE__ ) . 'member-question.php';
+
 // RETURN REQUEST BUTTON ON LENDINGS
 require_once plugin_dir_path( __FILE__ ) . 'return-request.php';
 

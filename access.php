@@ -124,7 +124,10 @@ class TAAS_Loan_Access {
 		if ( ! is_user_logged_in() ) {
 			return '<div class="taas-loan">' . self::login_box( __( 'This page is for TAAS members. Log in to see the equipment and request a loan.', 'sharing-club' ) ) . '</div>';
 		}
-		return self::my_loans( get_current_user_id() ) . TAAS_Loan_Shortcodes::listing( $atts, self::MEMBERS );
+		$html = self::my_loans( get_current_user_id() ) . TAAS_Loan_Shortcodes::listing( $atts, self::MEMBERS );
+		// The question form goes under all the equipment, not under a single category.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation.
+		return empty( $_GET[ TAAS_Loan_Shortcodes::CAT_PARAM ] ) ? $html . TAAS_Loan_Question::form() : $html;
 	}
 
 	/**
@@ -365,7 +368,7 @@ class TAAS_Loan_Access {
 	 */
 	public static function render_settings() {
 		$list = array(
-			self::MEMBERS     => array( __( 'Member access', 'sharing-club' ), __( 'The member\'s own loans and requests, and the equipment to request. Asks visitors to log in or join.', 'sharing-club' ) ),
+			self::MEMBERS     => array( __( 'Member access', 'sharing-club' ), __( 'The member\'s own loans and requests, the equipment to request, and a form to ask the manager a question. Asks visitors to log in or join.', 'sharing-club' ) ),
 			self::NON_MEMBERS => array( __( 'Non-member access', 'sharing-club' ), __( 'The equipment, for anyone to browse without logging in. Visitors who try to borrow something are asked to log in or join TAAS.', 'sharing-club' ) ),
 			self::MANAGER     => array( __( 'Loan Program Manager', 'sharing-club' ), __( 'Links to every Loan Program menu item and these settings. Only works for administrators and the Telescope Loan Program Manager role.', 'sharing-club' ) ),
 			'taas_loan_items' => array( __( 'Equipment only', 'sharing-club' ), __( 'One page for everyone: the equipment, without the parts above.', 'sharing-club' ) ),
